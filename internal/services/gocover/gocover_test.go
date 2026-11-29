@@ -5,22 +5,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
-
-func TestParallelism(t *testing.T) {
-	if got := Parallelism(3); got != 3 {
-		t.Errorf("Parallelism(3) = %d, want 3", got)
-	}
-	for _, num := range []int{0, -1} {
-		if got := Parallelism(num); got != runtime.NumCPU() {
-			t.Errorf("Parallelism(%d) = %d, want %d", num, got, runtime.NumCPU())
-		}
-	}
-}
 
 func TestGetThreshold(t *testing.T) {
 	dir := t.TempDir()

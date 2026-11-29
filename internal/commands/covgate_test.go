@@ -22,21 +22,18 @@ func TestNewCovgateCommand_Metadata(t *testing.T) {
 func TestNewCovgateCommand_Flags(t *testing.T) {
 	assertFlagTypes(t, NewCovgateCommand().Flags(), map[string]string{
 		"packages":          "string",
-		"exclude":           "string",
 		"src-prefix":        "string",
 		"test-dir":          "string",
 		"default-threshold": "float64",
-		"parallelism":       "int",
 	})
 }
 
 func TestNewCovgateCommand_FlagDefaults(t *testing.T) {
 	flags := NewCovgateCommand().Flags()
 	assertStringDefaults(t, flags, map[string]string{
-		"packages": "./...", "exclude": "", "src-prefix": "pkg", "test-dir": "",
+		"packages": "./...", "src-prefix": "pkg", "test-dir": "",
 	})
 	assertFloatDefaults(t, flags, map[string]float64{"default-threshold": 80.0})
-	assertIntDefaults(t, flags, map[string]int{"parallelism": 0})
 }
 
 func TestNewCovgateCommand_Help(t *testing.T) {

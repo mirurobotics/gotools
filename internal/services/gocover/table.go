@@ -3,6 +3,7 @@ package gocover
 import (
 	"fmt"
 	"io"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,22 +16,16 @@ type Table struct {
 	Dashes []string
 }
 
-// Progress is the output mode and header layout for a per-package run.
+// Progress is the header layout for a per-package run.
 type Progress struct {
-	Enabled bool
-	Table   Table
+	Table Table
 }
 
 // WriteHeader writes the run announcement and table header for total packages.
-func (p Progress) WriteHeader(out io.Writer, total, parallelism int) {
-	if !p.Enabled {
-		_, _ = fmt.Fprintf(out, p.Table.Format, strArgs(p.Table.Names)...)
-		_, _ = fmt.Fprintf(out, p.Table.Format, strArgs(p.Table.Dashes)...)
-		return
-	}
+func (p Progress) WriteHeader(out io.Writer, total int) {
 	_, _ = fmt.Fprintf(
 		out, "Running %d packages with parallelism=%d; progress:\n",
-		total, parallelism,
+		total, workerCount(),
 	)
 	colWidth := progressColWidth(total)
 	format := "%-*s  " + p.Table.Format
@@ -44,18 +39,7 @@ func (p Progress) WriteHeader(out io.Writer, total, parallelism int) {
 
 // Rest returns the part of output not already printed by RunEach.
 func (p Progress) Rest(output string) string {
-	if !p.Enabled {
-		return output
-	}
 	return output[strings.IndexByte(output, '\n')+1:]
-}
-
-// Indent pads an extra row past the COUNT column to line up with progress rows.
-func (p Progress) Indent(total int) string {
-	if !p.Enabled {
-		return ""
-	}
-	return strings.Repeat(" ", progressColWidth(total)) + "  "
 }
 
 func strArgs(strs []string) []any {
@@ -66,15 +50,17 @@ func strArgs(strs []string) []any {
 	return args
 }
 
-// RunEach runs run(0..count-1), parallelism at a time, streaming rows when enabled.
-func RunEach[T any](
-	progress Progress,
+// RunEach runs run(0..count-1), GOMAXPROCS at a time, streaming rows.
+func RunEach[T any](out io.Writer, count int, run func(int) T, row func(T) string) []T {
+	return runEach(out, count, workerCount(), run, row)
+}
+
+func runEach[T any](
 	out io.Writer,
 	count, parallelism int,
 	run func(int) T,
 	row func(T) string,
 ) []T {
-	parallelism = Parallelism(parallelism)
 	results := make([]T, count)
 	sem := make(chan struct{}, parallelism)
 	var wg sync.WaitGroup
@@ -88,13 +74,11 @@ func RunEach[T any](
 			defer wg.Done()
 			defer func() { <-sem }()
 			results[idx] = run(idx)
-			if progress.Enabled {
-				label := fmt.Sprintf("[%*d/%d]", countWidth, idx+1, count)
-				line := firstLine(row(results[idx]))
-				mu.Lock()
-				_, _ = fmt.Fprintf(out, "%-*s  %s", colWidth, label, line)
-				mu.Unlock()
-			}
+			label := fmt.Sprintf("[%*d/%d]", countWidth, idx+1, count)
+			line := firstLine(row(results[idx]))
+			mu.Lock()
+			_, _ = fmt.Fprintf(out, "%-*s  %s", colWidth, label, line)
+			mu.Unlock()
 		}(i)
 	}
 	wg.Wait()
@@ -104,3 +88,5 @@ func RunEach[T any](
 func progressColWidth(total int) int { return 3 + 2*len(strconv.Itoa(total)) }
 
 func firstLine(text string) string { return text[:strings.IndexByte(text, '\n')+1] }
+
+func workerCount() int { return runtime.GOMAXPROCS(0) }

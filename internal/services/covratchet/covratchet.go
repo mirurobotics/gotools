@@ -12,21 +12,19 @@ import (
 
 // Opts holds the options for the covratchet service.
 type Opts struct {
-	Packages    string
-	SrcPrefix   string
-	TestDir     string
-	Parallelism int
-	Out         io.Writer
+	Packages  string
+	SrcPrefix string
+	TestDir   string
+	Out       io.Writer
 }
 
 // Run ratchets up .covgate thresholds.
 func Run(opts Opts) error {
-	progress := gocover.Progress{Enabled: opts.Parallelism == 0, Table: table()}
 	job := runner{
 		goModule:       gocover.GoModule,
 		goListPackages: gocover.GoListPackages,
 		measure:        gocover.Measure,
-		progress:       progress,
+		progress:       gocover.Progress{Table: table()},
 	}
 	return job.run(opts)
 }
@@ -65,8 +63,6 @@ func (r *runner) run(opts Opts) error {
 	}
 	out := opts.Out
 
-	parallelism := gocover.Parallelism(opts.Parallelism)
-
 	_, _ = fmt.Fprintln(out, "Updating .covgate files (ratchet up only)...")
 	_, _ = fmt.Fprintln(out)
 
@@ -80,25 +76,25 @@ func (r *runner) run(opts Opts) error {
 		return err
 	}
 
-	r.progress.WriteHeader(out, len(pkgs), parallelism)
+	r.progress.WriteHeader(out, len(pkgs))
 	ctx := ratchetCtx{
 		module:    module,
 		srcPrefix: opts.SrcPrefix,
 		testDir:   opts.TestDir,
 	}
-	results := r.runPackages(pkgs, ctx, parallelism, out)
+	results := r.runPackages(pkgs, ctx, out)
 
 	return r.summarize(out, results)
 }
 
 func (r *runner) runPackages(
-	pkgs []string, ctx ratchetCtx, parallelism int, out io.Writer,
+	pkgs []string, ctx ratchetCtx, out io.Writer,
 ) []ratchetResult {
 	run := func(i int) ratchetResult {
 		return r.ratchetPackage(pkgs[i], ctx.module, ctx.srcPrefix, ctx.testDir)
 	}
 	row := func(res ratchetResult) string { return res.output }
-	return gocover.RunEach(r.progress, out, len(pkgs), parallelism, run, row)
+	return gocover.RunEach(out, len(pkgs), run, row)
 }
 
 func (r *runner) ratchetPackage(pkg, module, srcPrefix, testDir string) ratchetResult {

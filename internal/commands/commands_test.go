@@ -89,19 +89,21 @@ func TestApplyRepoConfig(t *testing.T) {
 		{
 			name: "missing file keeps defaults",
 			args: []string{"covgate"},
-			want: map[string]string{"parallelism": "0", "packages": "./..."},
+			want: map[string]string{"default-threshold": "80", "packages": "./..."},
 		},
 		{
 			name:   "section sets flag defaults",
-			config: "covgate:\n  parallelism: 4\n  packages: ./cmd/...\n",
+			config: "covgate:\n  default-threshold: 90\n  packages: ./cmd/...\n",
 			args:   []string{"covgate"},
-			want:   map[string]string{"parallelism": "4", "packages": "./cmd/..."},
+			want: map[string]string{
+				"default-threshold": "90", "packages": "./cmd/...",
+			},
 		},
 		{
 			name:   "command line wins",
-			config: "covgate:\n  parallelism: 4\n",
-			args:   []string{"covgate", "--parallelism", "2"},
-			want:   map[string]string{"parallelism": "2"},
+			config: "covgate:\n  default-threshold: 90\n",
+			args:   []string{"covgate", "--default-threshold", "85"},
+			want:   map[string]string{"default-threshold": "85"},
 		},
 		{
 			name:   "other sections are not applied",
@@ -153,9 +155,9 @@ func TestApplyRepoConfig(t *testing.T) {
 		},
 		{
 			name:    "invalid value",
-			config:  "covgate:\n  parallelism: many\n",
+			config:  "covgate:\n  default-threshold: many\n",
 			args:    []string{"covgate"},
-			wantErr: ".miru.yml: covgate.parallelism: invalid argument",
+			wantErr: ".miru.yml: covgate.default-threshold: invalid argument",
 		},
 		{
 			name:    "malformed file",

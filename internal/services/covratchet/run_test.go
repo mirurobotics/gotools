@@ -115,7 +115,7 @@ func TestRun_PublicWrapper_HappyPath(t *testing.T) {
 			"\tif Add(1, 2) != 3 { t.Fatal(\"Add broken\") }\n}\n")
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
-	err := Run(Opts{Packages: "testmod/...", Out: &buf, Parallelism: 1})
+	err := Run(Opts{Packages: "testmod/...", Out: &buf})
 	if err != nil {
 		t.Fatalf("Run: %v\n%s", err, buf.String())
 	}

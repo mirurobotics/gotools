@@ -31,10 +31,6 @@ func NewCovratchetCommand() *cobra.Command {
 		&opts.Packages, "packages", "./...", "Go package pattern for go list",
 	)
 	bindLayoutFlags(flags, &opts.SrcPrefix, &opts.TestDir)
-	flags.IntVarP(
-		&opts.Parallelism, "parallelism", "p", 0,
-		"max concurrent package measurements (0 = NumCPU; emits progress)",
-	)
 
 	return cmd
 }

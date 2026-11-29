@@ -19,8 +19,6 @@ func table() gocover.Table {
 func (r *runner) printResults(
 	out io.Writer,
 	results []checkResult,
-	excluded []string,
-	module string,
 	totalTime time.Duration,
 ) error {
 	hasFailures := false
@@ -29,12 +27,6 @@ func (r *runner) printResults(
 		if !res.passed {
 			hasFailures = true
 		}
-	}
-
-	indent := r.progress.Indent(len(results))
-	for _, pkg := range excluded {
-		row := skippedRow(gocover.RelPkg(pkg, module))
-		_, _ = fmt.Fprintf(out, "%s%s", indent, row)
 	}
 
 	_, _ = fmt.Fprintf(out, "\nTotal time: %s\n", fmtDuration(totalTime))
@@ -49,13 +41,6 @@ func (r *runner) printResults(
 
 	_, _ = fmt.Fprintln(out, "All packages meet minimum coverage requirement")
 	return nil
-}
-
-func skippedRow(relPkg string) string {
-	return fmt.Sprintf(
-		"%-7s  %8s  %8s  %8s  %s\n",
-		"SKIPPED", "---", "---", "---", relPkg,
-	)
 }
 
 func fmtDuration(dur time.Duration) string {

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -13,13 +14,10 @@ import (
 
 // Opts holds the options for the covgate service.
 type Opts struct {
-	Packages string
-	// Exclude lists comma-separated go list patterns to drop before tests run.
-	Exclude            string
+	Packages           string
 	SrcPrefix          string
 	TestDir            string
 	DefaultThreshold   float64
-	Parallelism        int
 	TightnessEnabled   bool
 	TightnessTolerance float64
 	Out                io.Writer
@@ -27,14 +25,13 @@ type Opts struct {
 
 // Run checks per-package coverage against thresholds.
 func Run(opts Opts) error {
-	progress := gocover.Progress{Enabled: opts.Parallelism == 0, Table: table()}
 	job := runner{
 		goModule:           gocover.GoModule,
 		goListPackages:     gocover.GoListPackages,
 		goListTestPackages: gocover.GoListTestPackages,
 		measure:            gocover.Measure,
 		runTests:           gocover.RunTests,
-		progress:           progress,
+		progress:           gocover.Progress{Table: table()},
 	}
 	return job.run(opts)
 }
@@ -59,20 +56,18 @@ func (r *runner) run(opts Opts) error {
 	}
 	out := opts.Out
 
-	parallelism := gocover.Parallelism(opts.Parallelism)
-
 	_, _ = fmt.Fprintf(
 		out, "Checking per-package coverage "+
 			"(default minimum: %.1f%%)...\n\n",
 		opts.DefaultThreshold,
 	)
 
-	module, items, excluded, err := r.discover(opts, out)
+	module, items, err := r.discover(opts)
 	if err != nil {
 		return err
 	}
 
-	r.progress.WriteHeader(out, len(items), parallelism)
+	r.progress.WriteHeader(out, len(items))
 
 	ctx := checkPackageCtx{
 		module:             module,
@@ -84,34 +79,28 @@ func (r *runner) run(opts Opts) error {
 	}
 
 	start := time.Now()
-	results := r.runPackages(items, ctx, parallelism, out)
+	results := r.runPackages(items, ctx, out)
 	wallTime := time.Since(start)
-	return r.printResults(out, results, excluded, module, wallTime)
+	return r.printResults(out, results, wallTime)
 }
 
-func (r *runner) discover(
-	opts Opts, out io.Writer,
-) (module string, items []workItem, excluded []string, err error) {
+func (r *runner) discover(opts Opts) (module string, items []workItem, err error) {
 	module, err = r.goModule()
 	if err != nil {
-		return "", nil, nil, err
+		return "", nil, err
 	}
 
 	pkgs, err := r.goListPackages(opts.Packages)
 	if err != nil {
-		return "", nil, nil, err
+		return "", nil, err
 	}
 
 	orphans, err := r.findOrphanTests(pkgs, module, opts)
 	if err != nil {
-		return "", nil, nil, err
+		return "", nil, err
 	}
 
-	items, excluded, err = r.buildWorkItems(pkgs, orphans, opts.Exclude, out)
-	if err != nil {
-		return "", nil, nil, err
-	}
-	return module, items, excluded, nil
+	return module, buildWorkItems(pkgs, orphans), nil
 }
 
 func (r *runner) findOrphanTests(
@@ -136,79 +125,8 @@ func (r *runner) findOrphanTests(
 	return orphans, nil
 }
 
-func (r *runner) buildWorkItems(
-	pkgs, orphans []string, exclude string, out io.Writer,
-) ([]workItem, []string, error) {
-	all := make([]string, 0, len(pkgs)+len(orphans))
-	all = append(all, pkgs...)
-	all = append(all, orphans...)
-	kept, excluded, err := r.applyExclude(all, exclude, out)
-	if err != nil {
-		return nil, nil, err
-	}
-	orphanSet := make(map[string]struct{}, len(orphans))
-	for _, orphan := range orphans {
-		orphanSet[orphan] = struct{}{}
-	}
-	items := make([]workItem, 0, len(kept))
-	for _, pkg := range kept {
-		_, testOnly := orphanSet[pkg]
-		items = append(items, workItem{pkg: pkg, testOnly: testOnly})
-	}
-	return items, excluded, nil
-}
-
-func (r *runner) applyExclude(
-	pkgs []string, exclude string, out io.Writer,
-) (kept []string, excluded []string, err error) {
-	if strings.TrimSpace(exclude) == "" {
-		return pkgs, nil, nil
-	}
-
-	excludedSet, err := r.resolveExcludes(exclude)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	kept = make([]string, 0, len(pkgs))
-	excluded = make([]string, 0, len(excludedSet))
-	for _, pkg := range pkgs {
-		if _, drop := excludedSet[pkg]; drop {
-			excluded = append(excluded, pkg)
-			continue
-		}
-		kept = append(kept, pkg)
-	}
-
-	if len(excluded) > 0 {
-		_, _ = fmt.Fprintf(
-			out, "Excluded %d package(s) from coverage measurement\n",
-			len(excluded),
-		)
-	}
-	return kept, excluded, nil
-}
-
-func (r *runner) resolveExcludes(exclude string) (map[string]struct{}, error) {
-	excludedSet := make(map[string]struct{})
-	for _, raw := range strings.Split(exclude, ",") {
-		entry := strings.TrimSpace(raw)
-		if entry == "" {
-			continue
-		}
-		matched, err := r.goListPackages(entry)
-		if err != nil {
-			return nil, fmt.Errorf("resolve exclude %q: %w", entry, err)
-		}
-		for _, pkg := range matched {
-			excludedSet[pkg] = struct{}{}
-		}
-	}
-	return excludedSet, nil
-}
-
 func (r *runner) runPackages(
-	items []workItem, ctx checkPackageCtx, parallelism int, out io.Writer,
+	items []workItem, ctx checkPackageCtx, out io.Writer,
 ) []checkResult {
 	run := func(i int) checkResult {
 		var res checkResult
@@ -220,7 +138,21 @@ func (r *runner) runPackages(
 		return res
 	}
 	row := func(res checkResult) string { return res.output }
-	return gocover.RunEach(r.progress, out, len(items), parallelism, run, row)
+	return gocover.RunEach(out, len(items), run, row)
+}
+
+func buildWorkItems(pkgs, orphans []string) []workItem {
+	items := make([]workItem, 0, len(pkgs)+len(orphans))
+	for _, pkg := range pkgs {
+		if slices.Contains(orphans, pkg) {
+			continue
+		}
+		items = append(items, workItem{pkg: pkg, testOnly: false})
+	}
+	for _, orphan := range orphans {
+		items = append(items, workItem{pkg: orphan, testOnly: true})
+	}
+	return items
 }
 
 func claimedTestDirs(

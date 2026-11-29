@@ -116,19 +116,21 @@ func TestRun_OrphanTests_ClaimedPackageNotDuplicated(t *testing.T) {
 	}
 }
 
-func TestRun_OrphanTests_ExcludeApplies(t *testing.T) {
+func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
 	testutil.MakePkgDir(t, "internal/foo")
 
+	var ranPaths [][]string
 	job, _ := orphanRunner(func(paths []string) ([]byte, error) {
-		t.Errorf("excluded orphan must not run: %v", paths)
+		ranPaths = append(ranPaths, paths)
 		return nil, nil
 	})
-	inner := job.goListPackages
-	job.goListPackages = func(pattern string) ([]string, error) {
-		if pattern == "./tests/bar" {
-			return []string{modName + "/tests/bar"}, nil
-		}
-		return inner(pattern)
+	job.goListPackages = func(string) ([]string, error) {
+		return []string{modName + "/internal/foo", modName + "/tests/bar"}, nil
+	}
+	var measured []string
+	job.measure = func(pkg string, _ []string) (float64, []byte, error) {
+		measured = append(measured, pkg)
+		return 90.0, nil, nil
 	}
 
 	var buf bytes.Buffer
@@ -138,13 +140,16 @@ func TestRun_OrphanTests_ExcludeApplies(t *testing.T) {
 		DefaultThreshold: 80.0,
 		SrcPrefix:        "internal",
 		TestDir:          "./tests",
-		Exclude:          "./tests/bar",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !strings.Contains(buf.String(), "SKIPPED") {
-		t.Errorf("expected excluded orphan to show as SKIPPED: %s", buf.String())
+
+	if len(ranPaths) != 1 || len(ranPaths[0]) != 1 || ranPaths[0][0] != "./tests/bar" {
+		t.Errorf("expected one test-only run of ./tests/bar, got %v", ranPaths)
+	}
+	if len(measured) != 1 || measured[0] != modName+"/internal/foo" {
+		t.Errorf("expected only internal/foo measured, got %v", measured)
 	}
 }
 
