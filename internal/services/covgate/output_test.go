@@ -53,8 +53,8 @@ func TestRun_OutputContainsTiming(t *testing.T) {
 		goListPackages: func(string) ([]string, error) {
 			return []string{"example.com/mod/pkg/a"}, nil
 		},
-		measure:  fakeMeasure(90.0),
-		table:    table(),
+		measure: fakeMeasure(90.0),
+		table:   table(),
 	}
 
 	//nolint:exhaustruct // test uses partial initialization
