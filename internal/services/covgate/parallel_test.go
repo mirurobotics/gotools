@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mirurobotics/gotools/internal/services/gocover"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -40,7 +39,7 @@ func runPkgs(t *testing.T, rels ...string) string {
 		goModule:       func() (string, error) { return modName, nil },
 		goListPackages: func(string) ([]string, error) { return pkgs, nil },
 		measure:        fakeMeasure(90.0),
-		progress:       gocover.Progress{Table: table()},
+		table:          table(),
 	}
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{Out: &buf, DefaultThreshold: 80.0})

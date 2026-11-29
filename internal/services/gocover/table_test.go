@@ -12,9 +12,9 @@ import (
 	"time"
 )
 
-func TestProgress_WriteHeader(t *testing.T) {
+func TestTable_WriteHeader(t *testing.T) {
 	var buf bytes.Buffer
-	Progress{Table: testTable()}.WriteHeader(&buf, 12)
+	testTable().WriteHeader(&buf, 12)
 	want := fmt.Sprintf(
 		"Running 12 packages with parallelism=%d; progress:\n"+
 			"COUNT    STATUS  PACKAGE\n"+
@@ -26,8 +26,8 @@ func TestProgress_WriteHeader(t *testing.T) {
 	}
 }
 
-func TestProgress_Rest(t *testing.T) {
-	if got := (Progress{Table: testTable()}).Rest("a\nb\n"); got != "b\n" {
+func TestTable_Rest(t *testing.T) {
+	if got := testTable().Rest("a\nb\n"); got != "b\n" {
 		t.Errorf("Rest = %q", got)
 	}
 }

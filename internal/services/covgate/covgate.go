@@ -31,7 +31,7 @@ func Run(opts Opts) error {
 		goListTestPackages: gocover.GoListTestPackages,
 		measure:            gocover.Measure,
 		runTests:           gocover.RunTests,
-		progress:           gocover.Progress{Table: table()},
+		table:              table(),
 	}
 	return job.run(opts)
 }
@@ -47,7 +47,7 @@ type runner struct {
 	goListTestPackages func(string) ([]string, error)
 	measure            func(pkg string, testPaths []string) (float64, []byte, error)
 	runTests           func(paths []string) ([]byte, error)
-	progress           gocover.Progress
+	table              gocover.Table
 }
 
 func (r *runner) run(opts Opts) error {
@@ -67,7 +67,7 @@ func (r *runner) run(opts Opts) error {
 		return err
 	}
 
-	r.progress.WriteHeader(out, len(items))
+	r.table.WriteHeader(out, len(items))
 
 	ctx := checkPackageCtx{
 		module:             module,

@@ -24,7 +24,7 @@ func Run(opts Opts) error {
 		goModule:       gocover.GoModule,
 		goListPackages: gocover.GoListPackages,
 		measure:        gocover.Measure,
-		progress:       gocover.Progress{Table: table()},
+		table:          table(),
 	}
 	return job.run(opts)
 }
@@ -54,7 +54,7 @@ type runner struct {
 	goModule       func() (string, error)
 	goListPackages func(string) ([]string, error)
 	measure        func(pkg string, testPaths []string) (float64, []byte, error)
-	progress       gocover.Progress
+	table          gocover.Table
 }
 
 func (r *runner) run(opts Opts) error {
@@ -76,7 +76,7 @@ func (r *runner) run(opts Opts) error {
 		return err
 	}
 
-	r.progress.WriteHeader(out, len(pkgs))
+	r.table.WriteHeader(out, len(pkgs))
 	ctx := ratchetCtx{
 		module:    module,
 		srcPrefix: opts.SrcPrefix,
@@ -120,7 +120,7 @@ func (r *runner) ratchetPackage(pkg, module, srcPrefix, testDir string) ratchetR
 func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
 	updated, unchanged, failed := 0, 0, 0
 	for _, res := range results {
-		_, _ = fmt.Fprint(out, r.progress.Rest(res.output))
+		_, _ = fmt.Fprint(out, r.table.Rest(res.output))
 		updated += res.updated
 		unchanged += res.unchanged
 		failed += res.failed
