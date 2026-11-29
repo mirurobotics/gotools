@@ -116,6 +116,43 @@ func TestRun_OrphanTests_ClaimedPackageNotDuplicated(t *testing.T) {
 	}
 }
 
+func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
+	testutil.MakePkgDir(t, "internal/foo")
+
+	var ranPaths [][]string
+	job, _ := orphanRunner(func(paths []string) ([]byte, error) {
+		ranPaths = append(ranPaths, paths)
+		return nil, nil
+	})
+	job.goListPackages = func(string) ([]string, error) {
+		return []string{modName + "/internal/foo", modName + "/tests/bar"}, nil
+	}
+	var measured []string
+	job.measure = func(pkg string, _ []string) (float64, []byte, error) {
+		measured = append(measured, pkg)
+		return 90.0, nil, nil
+	}
+
+	var buf bytes.Buffer
+	//nolint:exhaustruct // test uses partial initialization
+	err := job.run(Opts{
+		Out:              &buf,
+		DefaultThreshold: 80.0,
+		SrcPrefix:        "internal",
+		TestDir:          "./tests",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if len(ranPaths) != 1 || len(ranPaths[0]) != 1 || ranPaths[0][0] != "./tests/bar" {
+		t.Errorf("expected one test-only run of ./tests/bar, got %v", ranPaths)
+	}
+	if len(measured) != 1 || measured[0] != modName+"/internal/foo" {
+		t.Errorf("expected only internal/foo measured, got %v", measured)
+	}
+}
+
 func orphanRunner(runTests func([]string) ([]byte, error)) (*runner, *[]string) {
 	var listedPatterns []string
 	//nolint:exhaustruct // test uses partial initialization

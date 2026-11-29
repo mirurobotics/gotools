@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -143,6 +144,9 @@ func (r *runner) runPackages(
 func buildWorkItems(pkgs, orphans []string) []workItem {
 	items := make([]workItem, 0, len(pkgs)+len(orphans))
 	for _, pkg := range pkgs {
+		if slices.Contains(orphans, pkg) {
+			continue
+		}
 		items = append(items, workItem{pkg: pkg, testOnly: false})
 	}
 	for _, orphan := range orphans {
