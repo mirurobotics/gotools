@@ -64,7 +64,7 @@ func TestWriteCovgate(t *testing.T) {
 
 func TestTable_Header(t *testing.T) {
 	var buf bytes.Buffer
-	gocover.Progress{Enabled: false, Table: table()}.WriteHeader(&buf, 0, 0)
+	gocover.Progress{Table: table()}.WriteHeader(&buf, 0)
 	out := buf.String()
 
 	cols := []string{"STATUS", "PREVIOUS", "CURRENT", "PACKAGE"}

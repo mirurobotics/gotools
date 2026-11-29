@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -31,7 +30,7 @@ func Run(opts Opts) error {
 		goListTestPackages: gocover.GoListTestPackages,
 		measure:            gocover.Measure,
 		runTests:           gocover.RunTests,
-		progress:           gocover.Progress{Enabled: true, Table: table()},
+		progress:           gocover.Progress{Table: table()},
 	}
 	return job.run(opts)
 }
@@ -56,8 +55,6 @@ func (r *runner) run(opts Opts) error {
 	}
 	out := opts.Out
 
-	parallelism := runtime.NumCPU()
-
 	_, _ = fmt.Fprintf(
 		out, "Checking per-package coverage "+
 			"(default minimum: %.1f%%)...\n\n",
@@ -69,7 +66,7 @@ func (r *runner) run(opts Opts) error {
 		return err
 	}
 
-	r.progress.WriteHeader(out, len(items), parallelism)
+	r.progress.WriteHeader(out, len(items))
 
 	ctx := checkPackageCtx{
 		module:             module,
@@ -81,7 +78,7 @@ func (r *runner) run(opts Opts) error {
 	}
 
 	start := time.Now()
-	results := r.runPackages(items, ctx, parallelism, out)
+	results := r.runPackages(items, ctx, out)
 	wallTime := time.Since(start)
 	return r.printResults(out, results, wallTime)
 }
@@ -128,7 +125,7 @@ func (r *runner) findOrphanTests(
 }
 
 func (r *runner) runPackages(
-	items []workItem, ctx checkPackageCtx, parallelism int, out io.Writer,
+	items []workItem, ctx checkPackageCtx, out io.Writer,
 ) []checkResult {
 	run := func(i int) checkResult {
 		var res checkResult
@@ -140,7 +137,7 @@ func (r *runner) runPackages(
 		return res
 	}
 	row := func(res checkResult) string { return res.output }
-	return gocover.RunEach(r.progress, out, len(items), parallelism, run, row)
+	return gocover.RunEach(out, len(items), run, row)
 }
 
 func buildWorkItems(pkgs, orphans []string) []workItem {

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"runtime"
 	"strconv"
 	"strings"
 
@@ -25,7 +24,7 @@ func Run(opts Opts) error {
 		goModule:       gocover.GoModule,
 		goListPackages: gocover.GoListPackages,
 		measure:        gocover.Measure,
-		progress:       gocover.Progress{Enabled: true, Table: table()},
+		progress:       gocover.Progress{Table: table()},
 	}
 	return job.run(opts)
 }
@@ -64,8 +63,6 @@ func (r *runner) run(opts Opts) error {
 	}
 	out := opts.Out
 
-	parallelism := runtime.NumCPU()
-
 	_, _ = fmt.Fprintln(out, "Updating .covgate files (ratchet up only)...")
 	_, _ = fmt.Fprintln(out)
 
@@ -79,25 +76,25 @@ func (r *runner) run(opts Opts) error {
 		return err
 	}
 
-	r.progress.WriteHeader(out, len(pkgs), parallelism)
+	r.progress.WriteHeader(out, len(pkgs))
 	ctx := ratchetCtx{
 		module:    module,
 		srcPrefix: opts.SrcPrefix,
 		testDir:   opts.TestDir,
 	}
-	results := r.runPackages(pkgs, ctx, parallelism, out)
+	results := r.runPackages(pkgs, ctx, out)
 
 	return r.summarize(out, results)
 }
 
 func (r *runner) runPackages(
-	pkgs []string, ctx ratchetCtx, parallelism int, out io.Writer,
+	pkgs []string, ctx ratchetCtx, out io.Writer,
 ) []ratchetResult {
 	run := func(i int) ratchetResult {
 		return r.ratchetPackage(pkgs[i], ctx.module, ctx.srcPrefix, ctx.testDir)
 	}
 	row := func(res ratchetResult) string { return res.output }
-	return gocover.RunEach(r.progress, out, len(pkgs), parallelism, run, row)
+	return gocover.RunEach(out, len(pkgs), run, row)
 }
 
 func (r *runner) ratchetPackage(pkg, module, srcPrefix, testDir string) ratchetResult {

@@ -12,7 +12,7 @@ import (
 
 func TestTable_Header(t *testing.T) {
 	var buf bytes.Buffer
-	gocover.Progress{Enabled: false, Table: table()}.WriteHeader(&buf, 0, 0)
+	gocover.Progress{Table: table()}.WriteHeader(&buf, 0)
 	out := buf.String()
 
 	cols := []string{"STATUS", "COVERAGE", "REQUIRED", "TIME", "PACKAGE"}
@@ -55,7 +55,7 @@ func TestRun_OutputContainsTiming(t *testing.T) {
 			return []string{"example.com/mod/pkg/a"}, nil
 		},
 		measure:  fakeMeasure(90.0),
-		progress: gocover.Progress{Enabled: false, Table: table()},
+		progress: gocover.Progress{Table: table()},
 	}
 
 	//nolint:exhaustruct // test uses partial initialization
