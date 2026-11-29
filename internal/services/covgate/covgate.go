@@ -127,22 +127,6 @@ func (r *runner) findOrphanTests(
 	return orphans, nil
 }
 
-func buildWorkItems(pkgs, orphans []string) []workItem {
-	all := make([]string, 0, len(pkgs)+len(orphans))
-	all = append(all, pkgs...)
-	all = append(all, orphans...)
-	orphanSet := make(map[string]struct{}, len(orphans))
-	for _, orphan := range orphans {
-		orphanSet[orphan] = struct{}{}
-	}
-	items := make([]workItem, 0, len(all))
-	for _, pkg := range all {
-		_, testOnly := orphanSet[pkg]
-		items = append(items, workItem{pkg: pkg, testOnly: testOnly})
-	}
-	return items
-}
-
 func (r *runner) runPackages(
 	items []workItem, ctx checkPackageCtx, parallelism int, out io.Writer,
 ) []checkResult {
@@ -157,6 +141,22 @@ func (r *runner) runPackages(
 	}
 	row := func(res checkResult) string { return res.output }
 	return gocover.RunEach(r.progress, out, len(items), parallelism, run, row)
+}
+
+func buildWorkItems(pkgs, orphans []string) []workItem {
+	all := make([]string, 0, len(pkgs)+len(orphans))
+	all = append(all, pkgs...)
+	all = append(all, orphans...)
+	orphanSet := make(map[string]struct{}, len(orphans))
+	for _, orphan := range orphans {
+		orphanSet[orphan] = struct{}{}
+	}
+	items := make([]workItem, 0, len(all))
+	for _, pkg := range all {
+		_, testOnly := orphanSet[pkg]
+		items = append(items, workItem{pkg: pkg, testOnly: testOnly})
+	}
+	return items
 }
 
 func claimedTestDirs(
