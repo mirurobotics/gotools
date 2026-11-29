@@ -177,7 +177,6 @@ func TestRun_PublicWrapper_HappyPath(t *testing.T) {
 		Packages:         "testmod/...",
 		DefaultThreshold: 80.0,
 		Out:              &buf,
-		Parallelism:      1,
 	})
 	if err != nil {
 		t.Fatalf("Run: %v\n%s", err, buf.String())

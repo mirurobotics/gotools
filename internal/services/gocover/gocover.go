@@ -8,20 +8,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 
 	"github.com/mirurobotics/gotools/internal/services/cmdutil"
 )
-
-// Parallelism returns requested when positive, otherwise the number of CPUs.
-func Parallelism(requested int) int {
-	if requested > 0 {
-		return requested
-	}
-	return runtime.NumCPU()
-}
 
 // RelPkg computes a module-relative package path.
 func RelPkg(pkg, module string) string {

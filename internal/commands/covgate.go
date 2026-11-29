@@ -37,15 +37,7 @@ func bindCovgatePackageFlags(flags *pflag.FlagSet, opts *covgate.Opts) {
 	flags.StringVar(
 		&opts.Packages, "packages", "./...", "Go package pattern for go list",
 	)
-	flags.StringVar(
-		&opts.Exclude, "exclude", "",
-		"comma-separated list of Go list patterns to exclude from coverage measurement",
-	)
 	bindLayoutFlags(flags, &opts.SrcPrefix, &opts.TestDir)
-	flags.IntVarP(
-		&opts.Parallelism, "parallelism", "p", 0,
-		"max concurrent package measurements (0 = NumCPU; emits progress)",
-	)
 }
 
 func bindCovgateThresholdFlags(flags *pflag.FlagSet, opts *covgate.Opts) {

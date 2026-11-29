@@ -82,7 +82,7 @@ func TestPrintResults_UsesWallTime(t *testing.T) {
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{}
-	err := run.printResults(&buf, results, nil, modName, 3*time.Second)
+	err := run.printResults(&buf, results, 3*time.Second)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

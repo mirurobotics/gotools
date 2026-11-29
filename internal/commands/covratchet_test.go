@@ -21,10 +21,9 @@ func TestNewCovratchetCommand_Metadata(t *testing.T) {
 
 func TestNewCovratchetCommand_Flags(t *testing.T) {
 	assertFlagTypes(t, NewCovratchetCommand().Flags(), map[string]string{
-		"packages":    "string",
-		"src-prefix":  "string",
-		"test-dir":    "string",
-		"parallelism": "int",
+		"packages":   "string",
+		"src-prefix": "string",
+		"test-dir":   "string",
 	})
 }
 
@@ -33,7 +32,6 @@ func TestNewCovratchetCommand_FlagDefaults(t *testing.T) {
 	assertStringDefaults(t, flags, map[string]string{
 		"packages": "./...", "src-prefix": "pkg", "test-dir": "",
 	})
-	assertIntDefaults(t, flags, map[string]int{"parallelism": 0})
 }
 
 func TestNewCovratchetCommand_NoDefaultThreshold(t *testing.T) {

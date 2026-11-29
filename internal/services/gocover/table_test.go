@@ -40,16 +40,7 @@ func TestProgress_WriteHeader(t *testing.T) {
 	}
 }
 
-func TestRunEach_DefaultsParallelism(t *testing.T) {
-	progress := Progress{Enabled: false, Table: emptyTable()}
-	id := func(i int) int { return i }
-	got := RunEach(progress, &bytes.Buffer{}, 2, 0, id, nil)
-	if len(got) != 2 || got[1] != 1 {
-		t.Errorf("results = %v", got)
-	}
-}
-
-func TestProgress_RestAndIndent(t *testing.T) {
+func TestProgress_Rest(t *testing.T) {
 	plain := Progress{Enabled: false, Table: testTable()}
 	live := Progress{Enabled: true, Table: testTable()}
 	if got := plain.Rest("a\nb\n"); got != "a\nb\n" {
@@ -57,12 +48,6 @@ func TestProgress_RestAndIndent(t *testing.T) {
 	}
 	if got := live.Rest("a\nb\n"); got != "b\n" {
 		t.Errorf("progress Rest = %q", got)
-	}
-	if got := plain.Indent(12); got != "" {
-		t.Errorf("plain Indent = %q", got)
-	}
-	if got := live.Indent(12); got != strings.Repeat(" ", 9) {
-		t.Errorf("progress Indent = %q", got)
 	}
 }
 

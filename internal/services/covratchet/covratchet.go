@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -12,21 +13,19 @@ import (
 
 // Opts holds the options for the covratchet service.
 type Opts struct {
-	Packages    string
-	SrcPrefix   string
-	TestDir     string
-	Parallelism int
-	Out         io.Writer
+	Packages  string
+	SrcPrefix string
+	TestDir   string
+	Out       io.Writer
 }
 
 // Run ratchets up .covgate thresholds.
 func Run(opts Opts) error {
-	progress := gocover.Progress{Enabled: opts.Parallelism == 0, Table: table()}
 	job := runner{
 		goModule:       gocover.GoModule,
 		goListPackages: gocover.GoListPackages,
 		measure:        gocover.Measure,
-		progress:       progress,
+		progress:       gocover.Progress{Enabled: true, Table: table()},
 	}
 	return job.run(opts)
 }
@@ -65,7 +64,7 @@ func (r *runner) run(opts Opts) error {
 	}
 	out := opts.Out
 
-	parallelism := gocover.Parallelism(opts.Parallelism)
+	parallelism := runtime.NumCPU()
 
 	_, _ = fmt.Fprintln(out, "Updating .covgate files (ratchet up only)...")
 	_, _ = fmt.Fprintln(out)

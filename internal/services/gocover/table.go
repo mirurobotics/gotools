@@ -50,14 +50,6 @@ func (p Progress) Rest(output string) string {
 	return output[strings.IndexByte(output, '\n')+1:]
 }
 
-// Indent pads an extra row past the COUNT column to line up with progress rows.
-func (p Progress) Indent(total int) string {
-	if !p.Enabled {
-		return ""
-	}
-	return strings.Repeat(" ", progressColWidth(total)) + "  "
-}
-
 func strArgs(strs []string) []any {
 	args := make([]any, len(strs))
 	for i, str := range strs {
@@ -74,7 +66,6 @@ func RunEach[T any](
 	run func(int) T,
 	row func(T) string,
 ) []T {
-	parallelism = Parallelism(parallelism)
 	results := make([]T, count)
 	sem := make(chan struct{}, parallelism)
 	var wg sync.WaitGroup

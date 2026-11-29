@@ -116,38 +116,6 @@ func TestRun_OrphanTests_ClaimedPackageNotDuplicated(t *testing.T) {
 	}
 }
 
-func TestRun_OrphanTests_ExcludeApplies(t *testing.T) {
-	testutil.MakePkgDir(t, "internal/foo")
-
-	job, _ := orphanRunner(func(paths []string) ([]byte, error) {
-		t.Errorf("excluded orphan must not run: %v", paths)
-		return nil, nil
-	})
-	inner := job.goListPackages
-	job.goListPackages = func(pattern string) ([]string, error) {
-		if pattern == "./tests/bar" {
-			return []string{modName + "/tests/bar"}, nil
-		}
-		return inner(pattern)
-	}
-
-	var buf bytes.Buffer
-	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{
-		Out:              &buf,
-		DefaultThreshold: 80.0,
-		SrcPrefix:        "internal",
-		TestDir:          "./tests",
-		Exclude:          "./tests/bar",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if !strings.Contains(buf.String(), "SKIPPED") {
-		t.Errorf("expected excluded orphan to show as SKIPPED: %s", buf.String())
-	}
-}
-
 func orphanRunner(runTests func([]string) ([]byte, error)) (*runner, *[]string) {
 	var listedPatterns []string
 	//nolint:exhaustruct // test uses partial initialization
