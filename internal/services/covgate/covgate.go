@@ -141,17 +141,12 @@ func (r *runner) runPackages(
 }
 
 func buildWorkItems(pkgs, orphans []string) []workItem {
-	all := make([]string, 0, len(pkgs)+len(orphans))
-	all = append(all, pkgs...)
-	all = append(all, orphans...)
-	orphanSet := make(map[string]struct{}, len(orphans))
-	for _, orphan := range orphans {
-		orphanSet[orphan] = struct{}{}
+	items := make([]workItem, 0, len(pkgs)+len(orphans))
+	for _, pkg := range pkgs {
+		items = append(items, workItem{pkg: pkg, testOnly: false})
 	}
-	items := make([]workItem, 0, len(all))
-	for _, pkg := range all {
-		_, testOnly := orphanSet[pkg]
-		items = append(items, workItem{pkg: pkg, testOnly: testOnly})
+	for _, orphan := range orphans {
+		items = append(items, workItem{pkg: orphan, testOnly: true})
 	}
 	return items
 }
