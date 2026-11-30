@@ -23,7 +23,7 @@ func (r *runner) printResults(
 ) error {
 	hasFailures := false
 	for _, res := range results {
-		_, _ = fmt.Fprint(out, r.progress.Rest(res.output))
+		_, _ = fmt.Fprint(out, r.table.Rest(res.output))
 		if !res.passed {
 			hasFailures = true
 		}

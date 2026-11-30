@@ -16,29 +16,24 @@ type Table struct {
 	Dashes []string
 }
 
-// Progress is the header layout for a per-package run.
-type Progress struct {
-	Table Table
-}
-
 // WriteHeader writes the run announcement and table header for total packages.
-func (p Progress) WriteHeader(out io.Writer, total int) {
+func (t Table) WriteHeader(out io.Writer, total int) {
 	_, _ = fmt.Fprintf(
 		out, "Running %d packages with parallelism=%d; progress:\n",
 		total, workerCount(),
 	)
 	colWidth := progressColWidth(total)
-	format := "%-*s  " + p.Table.Format
-	names := append([]any{colWidth, "COUNT"}, strArgs(p.Table.Names)...)
+	format := "%-*s  " + t.Format
+	names := append([]any{colWidth, "COUNT"}, strArgs(t.Names)...)
 	dashes := append(
-		[]any{colWidth, strings.Repeat("-", colWidth)}, strArgs(p.Table.Dashes)...,
+		[]any{colWidth, strings.Repeat("-", colWidth)}, strArgs(t.Dashes)...,
 	)
 	_, _ = fmt.Fprintf(out, format, names...)
 	_, _ = fmt.Fprintf(out, format, dashes...)
 }
 
 // Rest returns the part of output not already printed by RunEach.
-func (p Progress) Rest(output string) string {
+func (t Table) Rest(output string) string {
 	return output[strings.IndexByte(output, '\n')+1:]
 }
 
