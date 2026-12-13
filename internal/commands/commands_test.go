@@ -89,7 +89,7 @@ func TestApplyRepoConfig(t *testing.T) {
 		{
 			name: "missing file keeps defaults",
 			args: []string{"covgate"},
-			want: map[string]string{"default-threshold": "80", "packages": "./..."},
+			want: map[string]string{"default-threshold": "100", "packages": "./..."},
 		},
 		{
 			name:   "section sets flag defaults",

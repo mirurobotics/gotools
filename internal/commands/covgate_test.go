@@ -33,7 +33,7 @@ func TestNewCovgateCommand_FlagDefaults(t *testing.T) {
 	assertStringDefaults(t, flags, map[string]string{
 		"packages": "./...", "src-prefix": "pkg", "test-dir": "",
 	})
-	assertFloatDefaults(t, flags, map[string]float64{"default-threshold": 80.0})
+	assertFloatDefaults(t, flags, map[string]float64{"default-threshold": 100.0})
 }
 
 func TestNewCovgateCommand_Help(t *testing.T) {
