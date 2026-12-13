@@ -42,7 +42,7 @@ func bindCovgatePackageFlags(flags *pflag.FlagSet, opts *covgate.Opts) {
 
 func bindCovgateThresholdFlags(flags *pflag.FlagSet, opts *covgate.Opts) {
 	flags.Float64Var(
-		&opts.DefaultThreshold, "default-threshold", 80.0,
+		&opts.DefaultThreshold, "default-threshold", 100.0,
 		"fallback threshold when no .covgate exists",
 	)
 	flags.BoolVar(
