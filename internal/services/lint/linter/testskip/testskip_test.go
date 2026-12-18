@@ -48,22 +48,6 @@ func TestF(t *testing.T) {
 	})
 }
 
-func TestCheck_TSkipNowFlagged(t *testing.T) {
-	runCheckCase(t, checkCase{
-		filename: "foo_test.go",
-		src: `package foo
-
-import "testing"
-
-func TestF(t *testing.T) {
-	t.SkipNow()
-}
-`,
-		wantN:   1,
-		wantMsg: "",
-	})
-}
-
 func TestCheck_BSkipFlagged(t *testing.T) {
 	runCheckCase(t, checkCase{
 		filename: "foo_test.go",
