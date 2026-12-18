@@ -116,7 +116,7 @@ func TestTestingHandleSelectors(t *testing.T) {
 	}{
 		{
 			name: "no testing import",
-			src:  `package foo; func f(t T) { t.Skip() }`,
+			src:  `package foo; func f(t *testing.T) { t.Skip() }`,
 			want: nil,
 		},
 		{
@@ -129,6 +129,11 @@ func TestTestingHandleSelectors(t *testing.T) {
 			src: `package foo; import "testing"
 func f(t *testing.T, b *testing.B) { t.Skip(); b.SkipNow(); t.Log() }`,
 			want: []string{"Skip", "SkipNow"},
+		},
+		{
+			name: "aliased testing import",
+			src:  `package foo; import tst "testing"; func f(t *tst.T) { t.Skip() }`,
+			want: []string{"Skip"},
 		},
 		{
 			name: "handle held on a struct field",
