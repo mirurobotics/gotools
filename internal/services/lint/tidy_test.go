@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -44,6 +45,47 @@ func TestRunGoModTidy_Fix(t *testing.T) {
 	chdirModule(t, untidyGoMod)
 	if err := RunGoModTidy(io.Discard, io.Discard, true); err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	data, err := os.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "require") {
+		t.Errorf("go.mod not tidied: %q", data)
+	}
+}
+
+func TestRunLintSteps_UntidyModuleFails(t *testing.T) {
+	chdirModule(t, untidyGoMod)
+	//nolint:exhaustruct // only testing the go mod tidy step
+	opts := LintOpts{
+		NoGofumpt:  true,
+		NoGolangci: true,
+		Out:        io.Discard,
+		Err:        io.Discard,
+	}
+	failures, _, err := runLintSteps(opts)
+	if err != nil {
+		t.Fatalf("unexpected fatal error: %v", err)
+	}
+	if !slices.Equal(failures, []string{"go mod tidy"}) {
+		t.Errorf("failures = %v, want [%q]", failures, "go mod tidy")
+	}
+}
+
+func TestRunLintSteps_FixTidiesModule(t *testing.T) {
+	chdirModule(t, untidyGoMod)
+	//nolint:exhaustruct // only testing the go mod tidy step
+	opts := LintOpts{
+		DoFix:      true,
+		NoGofumpt:  true,
+		NoGolangci: true,
+		Out:        io.Discard,
+		Err:        io.Discard,
+	}
+	failures, _, err := runLintSteps(opts)
+	if err != nil || len(failures) != 0 {
+		t.Fatalf("failures = %v, err = %v; want none", failures, err)
 	}
 	data, err := os.ReadFile("go.mod")
 	if err != nil {
