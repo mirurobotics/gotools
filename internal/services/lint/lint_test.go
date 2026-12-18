@@ -108,6 +108,29 @@ func TestRunLintSteps_UntidyModuleFails(t *testing.T) {
 	}
 }
 
+func TestRunLintSteps_FixTidiesModule(t *testing.T) {
+	chdirModule(t, untidyGoMod)
+	//nolint:exhaustruct // only testing the go mod tidy step
+	opts := LintOpts{
+		DoFix:      true,
+		NoGofumpt:  true,
+		NoGolangci: true,
+		Out:        io.Discard,
+		Err:        io.Discard,
+	}
+	failures, _, err := runLintSteps(opts)
+	if err != nil || len(failures) != 0 {
+		t.Fatalf("failures = %v, err = %v; want none", failures, err)
+	}
+	data, err := os.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "require") {
+		t.Errorf("go.mod not tidied: %q", data)
+	}
+}
+
 func TestRunLint_EmptyPaths(t *testing.T) {
 	var out bytes.Buffer
 	//nolint:exhaustruct // testing empty Paths path
