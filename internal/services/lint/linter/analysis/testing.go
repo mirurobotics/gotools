@@ -5,8 +5,7 @@ import (
 	"slices"
 )
 
-// TestingHandleSelectors returns the selectors of methods on testing handles,
-// matching handle names across the whole file.
+// TestingHandleSelectors returns methods on testing handles, matching names file-wide.
 func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorExpr {
 	pkg := TestingPkgName(file)
 	if pkg == "" {
