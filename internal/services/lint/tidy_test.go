@@ -56,11 +56,7 @@ func TestRunGoModTidy_Fix(t *testing.T) {
 }
 
 func TestRunLintSteps_TidyFailureKeepsLaterSteps(t *testing.T) {
-	golangci := fakeGolangci(t, 1)
-	body := "case \"$*\" in\n" +
-		"\"tool -n golangci-lint\") echo '" + golangci + "' ;;\n" +
-		"\"mod tidy -diff\") exit 1 ;;\n" +
-		"esac\n"
+	body := "if [ \"$*\" = \"mod tidy -diff\" ]; then exit 1; fi\n"
 	t.Setenv("PATH", filepath.Dir(writeScript(t, "go", body)))
 	//nolint:exhaustruct // only testing the tidy and golangci steps
 	opts := LintOpts{NoGofumpt: true, Out: io.Discard, Err: io.Discard}
@@ -68,10 +64,12 @@ func TestRunLintSteps_TidyFailureKeepsLaterSteps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected fatal error: %v", err)
 	}
+	if !slices.Equal(failures, []string{"go mod tidy"}) {
+		t.Errorf("failures = %v, want [%q]", failures, "go mod tidy")
+	}
 	want := []string{"go mod tidy", "golangci-lint"}
-	if !slices.Equal(failures, want) || !slices.Equal(timingNames(timings), want) {
-		t.Errorf("failures = %v, timings = %v, want both %v",
-			failures, timingNames(timings), want)
+	if got := timingNames(timings); !slices.Equal(got, want) {
+		t.Errorf("timings = %v, want %v", got, want)
 	}
 }
 
