@@ -34,6 +34,7 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/rcvrname"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/straycomment"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/tempdir"
+	"github.com/mirurobotics/gotools/internal/services/lint/linter/testskip"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/todoissue"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/typeassert"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/varname"
@@ -62,6 +63,7 @@ const (
 	RuleImportAlias   Rule = "importalias"
 	RuleBgCtx         Rule = "bgctx"
 	RuleTempDir       Rule = "tempdir"
+	RuleTestSkip      Rule = "testskip"
 	RuleTodoIssue     Rule = "todoissue"
 	RuleFuncComment   Rule = "funccomment"
 	RuleDocLen        Rule = "doclen"
@@ -114,7 +116,7 @@ func AllRules() []Rule {
 		RulePkgName, RuleLineLen, RuleFuncLen, RuleFileLen, RuleNestDepth,
 		RuleErrFmt, RuleCtxPos, RuleNoFmt, RuleRcvrName,
 		RuleTypeAssert, RuleParamCount,
-		RuleMutableGlobal, RuleImportAlias, RuleBgCtx, RuleTempDir,
+		RuleMutableGlobal, RuleImportAlias, RuleBgCtx, RuleTempDir, RuleTestSkip,
 		RuleTodoIssue, RuleExprWrap, RuleFieldAssert, RuleVarName, RuleNameLen,
 		RuleFuncComment, RuleDocLen, RuleStrayComment, RulePrivDoc,
 		RuleDocRestate, RuleCommentedCode,
@@ -204,6 +206,9 @@ func ruleCheckers(cfg Config) []ruleEntry {
 		}},
 		{RuleTempDir, false, func(input checkInput) []analysis.Diagnostic {
 			return tempdir.Check(input.fset, input.path, input.f)
+		}},
+		{RuleTestSkip, false, func(input checkInput) []analysis.Diagnostic {
+			return testskip.Check(input.fset, input.path, input.f)
 		}},
 		{RuleTodoIssue, false, func(input checkInput) []analysis.Diagnostic {
 			return todoissue.Check(input.fset, input.path, input.f)
