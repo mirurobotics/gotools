@@ -5,10 +5,8 @@ import (
 	"slices"
 )
 
-// TestingPkgName returns the local name of the testing import, or "".
-func TestingPkgName(file *ast.File) string { return PkgImportName(file, "testing") }
-
-// TestingHandleSelectors returns the selectors of methods on testing handles.
+// TestingHandleSelectors returns the selectors of methods on testing handles,
+// matching handle names across the whole file.
 func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorExpr {
 	pkg := TestingPkgName(file)
 	if pkg == "" {
@@ -23,14 +21,16 @@ func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorEx
 	var sels []*ast.SelectorExpr
 	ast.Inspect(file, func(node ast.Node) bool {
 		sel, ok := node.(*ast.SelectorExpr)
-		if ok && slices.Contains(methods, sel.Sel.Name) &&
-			handles[selectorBase(sel.X)] {
+		if ok && isHandleMethod(sel, handles, methods) {
 			sels = append(sels, sel)
 		}
 		return true
 	})
 	return sels
 }
+
+// TestingPkgName returns the local name of the testing import, or "".
+func TestingPkgName(file *ast.File) string { return PkgImportName(file, "testing") }
 
 func testingHandleNames(file *ast.File, pkg string) map[string]bool {
 	names := make(map[string]bool)
@@ -45,6 +45,12 @@ func testingHandleNames(file *ast.File, pkg string) map[string]bool {
 		return true
 	})
 	return names
+}
+
+func isHandleMethod(
+	sel *ast.SelectorExpr, handles map[string]bool, methods []string,
+) bool {
+	return slices.Contains(methods, sel.Sel.Name) && handles[selectorBase(sel.X)]
 }
 
 func selectorBase(expr ast.Expr) string {
