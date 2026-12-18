@@ -54,8 +54,19 @@ func TestRunGoModTidy_CheckTidy(t *testing.T) {
 
 func TestRunGoModTidy_CheckUntidy(t *testing.T) {
 	chdirModule(t, untidyGoMod)
-	if err := RunGoModTidy(io.Discard, io.Discard, false); err == nil {
+	var out bytes.Buffer
+	if err := RunGoModTidy(&out, io.Discard, false); err == nil {
 		t.Error("expected error for an untidy go.mod")
+	}
+	if !strings.Contains(out.String(), "-require example.com/dep") {
+		t.Errorf("diff not written to out: %q", out.String())
+	}
+	data, err := os.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != untidyGoMod {
+		t.Errorf("check mode changed go.mod: %q", data)
 	}
 }
 

@@ -18,11 +18,12 @@ func NewLintCommand() *cobra.Command {
 		Use:   "lint",
 		Short: "Run all Go linters",
 		Long: "Run the full Go lint suite: custom linter, " +
-			"gofumpt, golangci-lint, and deadcode. " +
+			"gofumpt, go mod tidy, golangci-lint, and deadcode. " +
 			"--goos also runs golangci-lint for each extra target " +
 			"platform.\n\n" +
 			"By default, runs in fix mode. " +
-			"Use --fix=false for CI (check-only) mode.",
+			"Use --fix=false for CI (check-only) mode. " +
+			"--no-tidy skips go mod tidy.",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			opts.Out = os.Stdout
 			opts.Err = os.Stderr
