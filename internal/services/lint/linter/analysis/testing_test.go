@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"go/parser"
+	"slices"
 	"testing"
 )
 
@@ -104,5 +105,60 @@ func TestTestingPkgName_NotImported(t *testing.T) {
 	file := parseTestFile(t, `package foo; import "fmt"`)
 	if got := TestingPkgName(file); got != "" {
 		t.Errorf("got %q, want empty", got)
+	}
+}
+
+func TestTestingHandleSelectors(t *testing.T) {
+	tests := []struct {
+		name string
+		src  string
+		want []string
+	}{
+		{
+			name: "no testing import",
+			src:  `package foo; func f(t *testing.T) { t.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "no testing handle",
+			src:  `package foo; import "testing"; func f(m *testing.M) { m.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "methods on handles",
+			src: `package foo; import "testing"
+func f(t *testing.T, b *testing.B) { t.Skip(); b.SkipNow(); t.Log() }`,
+			want: []string{"Skip", "SkipNow"},
+		},
+		{
+			name: "aliased testing import",
+			src:  `package foo; import tst "testing"; func f(t *tst.T) { t.Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "handle held on a struct field",
+			src: `package foo; import "testing"
+type s struct{ t *testing.T }
+func (x s) f() { x.t.Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "receivers that are not handles",
+			src: `package foo; import "testing"
+func f(t *testing.T, d D) { d.Skip(); g().Skip() }`,
+			want: nil,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			file := parseTestFile(t, tc.src)
+			var got []string
+			for _, sel := range TestingHandleSelectors(file, "Skip", "SkipNow") {
+				got = append(got, sel.Sel.Name)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

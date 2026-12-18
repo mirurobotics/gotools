@@ -73,7 +73,7 @@ func TestRunDeadcode_NoSuchPackage_ErrorWrittenToErrW(t *testing.T) {
 	err := RunExternal(&out, &errBuf,
 		"go", "tool", "deadcode", "--bad-flag-that-does-not-exist")
 	if err == nil {
-		t.Skip("expected deadcode to reject unknown flag, but it did not")
+		t.Fatal("expected deadcode to reject unknown flag, but it did not")
 	}
 	if errBuf.Len() == 0 {
 		t.Error("expected errW to contain deadcode error output, but it was empty")
