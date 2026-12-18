@@ -6,7 +6,7 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/linttest"
 )
 
-const wantMessage = "t.Skip is not allowed; gate platform-specific" +
+const wantSuffix = " is not allowed; gate platform-specific" +
 	" tests with build tags instead"
 
 type checkCase struct {
@@ -28,7 +28,7 @@ func TestF(t *testing.T) {
 }
 `,
 		wantN:   1,
-		wantMsg: wantMessage,
+		wantMsg: "t.Skip" + wantSuffix,
 	})
 }
 
@@ -44,7 +44,7 @@ func TestF(t *testing.T) {
 }
 `,
 		wantN:   1,
-		wantMsg: "",
+		wantMsg: "t.Skipf" + wantSuffix,
 	})
 }
 
@@ -332,7 +332,7 @@ func TestF(t *testing.T) {
 }
 `,
 		wantN:   1,
-		wantMsg: "",
+		wantMsg: "t.SkipNow" + wantSuffix,
 	})
 }
 
