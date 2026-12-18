@@ -88,6 +88,7 @@ func TestNewLintCommand_Flags(t *testing.T) {
 		"deadcode":         "bool",
 		"deadcode-exclude": "string",
 		"no-gofumpt":       "bool",
+		"no-tidy":          "bool",
 		"no-golangci":      "bool",
 		"new-from-rev":     "string",
 		"goos":             "string",
@@ -114,6 +115,7 @@ func TestNewLintCommand_FlagDefaults(t *testing.T) {
 		"fix":         true,
 		"deadcode":    true,
 		"no-gofumpt":  false,
+		"no-tidy":     false,
 		"no-golangci": false,
 	})
 	assertIntDefaults(t, flags, linterIntDefaults())

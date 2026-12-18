@@ -21,6 +21,7 @@ type LintOpts struct {
 	Deadcode        bool
 	DeadcodeExclude string
 	NoGofumpt       bool
+	NoTidy          bool
 	NoGolangci      bool
 	NewFromRev      string
 	// GOOS lists extra target platforms, comma-separated.
@@ -29,7 +30,7 @@ type LintOpts struct {
 	Err  io.Writer
 }
 
-// RunLint runs the custom linter, gofumpt, golangci-lint, and deadcode.
+// RunLint runs the custom linter, gofumpt, go mod tidy, golangci-lint, and deadcode.
 func RunLint(opts LintOpts) error {
 	if opts.Out == nil {
 		opts.Out = os.Stdout
@@ -58,6 +59,8 @@ type stepTiming struct {
 	duration time.Duration
 }
 
+type lintStep func(LintOpts) (failures []string, timings []stepTiming)
+
 func runLintSteps(
 	opts LintOpts,
 ) (failures []string, timings []stepTiming, fatal error) {
@@ -82,12 +85,8 @@ func runLintSteps(
 		}
 	}
 
-	fails, times := runAnalyzers(opts)
-	failures = append(failures, fails...)
-	timings = append(timings, times...)
-
-	if !opts.NoGolangci {
-		fails, times = runGolangciTargets(opts)
+	for _, step := range []lintStep{runTidy, runAnalyzers, runGolangciTargets} {
+		fails, times := step(opts)
 		failures = append(failures, fails...)
 		timings = append(timings, times...)
 	}
@@ -127,6 +126,15 @@ func runCustomLinter(opts LintOpts) (bool, error) {
 type stepResult struct {
 	timing stepTiming
 	failed bool
+}
+
+func runTidy(opts LintOpts) (failures []string, timings []stepTiming) {
+	if opts.NoTidy {
+		return nil, nil
+	}
+	return collectResults([]stepResult{timedRun("go mod tidy", func() error {
+		return RunGoModTidy(opts.Out, opts.Err, opts.DoFix)
+	})})
 }
 
 func runAnalyzers(opts LintOpts) (failures []string, timings []stepTiming) {
@@ -180,6 +188,9 @@ func runAnalyzersParallel(opts LintOpts) (failures []string, timings []stepTimin
 }
 
 func runGolangciTargets(opts LintOpts) (failures []string, timings []stepTiming) {
+	if opts.NoGolangci {
+		return nil, nil
+	}
 	targets := goosTargets(opts.GOOS)
 	results := make([]stepResult, 0, len(targets))
 	for _, goos := range targets {

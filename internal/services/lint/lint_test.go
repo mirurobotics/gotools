@@ -44,6 +44,7 @@ func TestRunLint_AllSkipped(t *testing.T) {
 	//nolint:exhaustruct // testing skip-all path
 	err := RunLint(LintOpts{
 		NoGofumpt:  true,
+		NoTidy:     true,
 		NoGolangci: true,
 		Out:        &out,
 		Err:        io.Discard,
@@ -65,7 +66,7 @@ func TestRunLint_AllSkipped(t *testing.T) {
 
 func TestRunLint_NilWriters(t *testing.T) {
 	//nolint:exhaustruct // testing nil writer defaults
-	err := RunLint(LintOpts{NoGofumpt: true, NoGolangci: true})
+	err := RunLint(LintOpts{NoGofumpt: true, NoTidy: true, NoGolangci: true})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -77,6 +78,7 @@ func TestRunLint_DeadcodeError_SurfacedToErrW(t *testing.T) {
 	err := RunLint(LintOpts{
 		Deadcode:   true,
 		NoGofumpt:  true,
+		NoTidy:     true,
 		NoGolangci: true,
 		Out:        &out,
 		Err:        &errBuf,
@@ -94,6 +96,7 @@ func TestRunLint_EmptyPaths(t *testing.T) {
 	err := RunLint(LintOpts{
 		Paths:      "",
 		NoGofumpt:  true,
+		NoTidy:     true,
 		NoGolangci: true,
 		Out:        &out,
 		Err:        io.Discard,
@@ -150,6 +153,7 @@ func TestRunLint_ParallelGolangciAndDeadcode(t *testing.T) {
 	err := RunLint(LintOpts{
 		Deadcode:   true,
 		NoGofumpt:  true,
+		NoTidy:     true,
 		NoGolangci: false,
 		Out:        &out,
 		Err:        io.Discard,
@@ -170,7 +174,13 @@ func TestRunLint_ParallelGolangciAndDeadcode(t *testing.T) {
 func TestRunLintSteps_RunsGOOSTargetsLast(t *testing.T) {
 	fakeGoTool(t, fakeGolangci(t, 1))
 	//nolint:exhaustruct // only testing GOOS target wiring
-	opts := LintOpts{NoGofumpt: true, GOOS: "windows", Out: io.Discard, Err: io.Discard}
+	opts := LintOpts{
+		NoGofumpt: true,
+		NoTidy:    true,
+		GOOS:      "windows",
+		Out:       io.Discard,
+		Err:       io.Discard,
+	}
 	failures, timings, err := runLintSteps(opts)
 	if err != nil {
 		t.Fatalf("unexpected fatal error: %v", err)
@@ -225,6 +235,7 @@ func TestRunLint_NoGolangciSkipsGOOSTargets(t *testing.T) {
 	//nolint:exhaustruct // only testing the skip path
 	err := RunLint(LintOpts{
 		NoGofumpt:  true,
+		NoTidy:     true,
 		NoGolangci: true,
 		GOOS:       "windows",
 		Out:        &out,
