@@ -1,9 +1,66 @@
 package analysis
 
-import "go/ast"
+import (
+	"go/ast"
+	"slices"
+)
+
+// TestingHandleSelectors returns handle method selectors; handle names match file-wide.
+func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorExpr {
+	pkg := TestingPkgName(file)
+	if pkg == "" {
+		return nil
+	}
+
+	handles := testingHandleNames(file, pkg)
+	if len(handles) == 0 {
+		return nil
+	}
+
+	var sels []*ast.SelectorExpr
+	ast.Inspect(file, func(node ast.Node) bool {
+		sel, ok := node.(*ast.SelectorExpr)
+		if ok && isHandleMethod(sel, handles, methods) {
+			sels = append(sels, sel)
+		}
+		return true
+	})
+	return sels
+}
 
 // TestingPkgName returns the local name of the testing import, or "".
 func TestingPkgName(file *ast.File) string { return PkgImportName(file, "testing") }
+
+func testingHandleNames(file *ast.File, pkg string) map[string]bool {
+	names := make(map[string]bool)
+	ast.Inspect(file, func(node ast.Node) bool {
+		field, ok := node.(*ast.Field)
+		if !ok || !IsTestingHandle(field.Type, pkg) {
+			return true
+		}
+		for _, name := range field.Names {
+			names[name.Name] = true
+		}
+		return true
+	})
+	return names
+}
+
+func isHandleMethod(
+	sel *ast.SelectorExpr, handles map[string]bool, methods []string,
+) bool {
+	return slices.Contains(methods, sel.Sel.Name) && handles[selectorBase(sel.X)]
+}
+
+func selectorBase(expr ast.Expr) string {
+	switch expr := expr.(type) {
+	case *ast.Ident:
+		return expr.Name
+	case *ast.SelectorExpr:
+		return expr.Sel.Name
+	}
+	return ""
+}
 
 // IsTestingType reports whether expr is a test handle or *testing.M.
 func IsTestingType(expr ast.Expr, testingPkg string) bool {
