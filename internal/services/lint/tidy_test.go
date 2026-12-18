@@ -59,7 +59,7 @@ func TestRunLintSteps_TidyFailureKeepsLaterSteps(t *testing.T) {
 	golangci := fakeGolangci(t, 1)
 	body := "case \"$*\" in\n" +
 		"\"tool -n golangci-lint\") echo '" + golangci + "' ;;\n" +
-		"mod*) exit 1 ;;\n" +
+		"\"mod tidy -diff\") exit 1 ;;\n" +
 		"esac\n"
 	t.Setenv("PATH", filepath.Dir(writeScript(t, "go", body)))
 	//nolint:exhaustruct // only testing the tidy and golangci steps
