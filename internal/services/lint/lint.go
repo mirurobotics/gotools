@@ -21,6 +21,7 @@ type LintOpts struct {
 	Deadcode        bool
 	DeadcodeExclude string
 	NoGofumpt       bool
+	NoTidy          bool
 	NoGolangci      bool
 	NewFromRev      string
 	// GOOS lists extra target platforms, comma-separated.
@@ -29,7 +30,7 @@ type LintOpts struct {
 	Err  io.Writer
 }
 
-// RunLint runs the custom linter, gofumpt, golangci-lint, and deadcode.
+// RunLint runs the custom linter, gofumpt, go mod tidy, golangci-lint, and deadcode.
 func RunLint(opts LintOpts) error {
 	if opts.Out == nil {
 		opts.Out = os.Stdout
@@ -79,6 +80,15 @@ func runLintSteps(
 		timings = append(timings, stepTiming{"gofumpt", time.Since(start)})
 		if err != nil {
 			return failures, timings, fmt.Errorf("gofumpt: %w", err)
+		}
+	}
+
+	if !opts.NoTidy {
+		start := time.Now()
+		err := RunGoModTidy(opts.Out, opts.Err, opts.DoFix)
+		timings = append(timings, stepTiming{"go mod tidy", time.Since(start)})
+		if err != nil {
+			failures = append(failures, "go mod tidy")
 		}
 	}
 

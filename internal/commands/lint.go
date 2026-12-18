@@ -51,6 +51,7 @@ func bindLintFlags(cmd *cobra.Command, opts *lint.LintOpts) {
 		"grep-v pattern for deadcode false positives",
 	)
 	flags.BoolVar(&opts.NoGofumpt, "no-gofumpt", false, "skip gofumpt")
+	flags.BoolVar(&opts.NoTidy, "no-tidy", false, "skip go mod tidy")
 	flags.BoolVar(&opts.NoGolangci, "no-golangci", false, "skip golangci-lint")
 	flags.StringVar(
 		&opts.NewFromRev, "new-from-rev", "",
