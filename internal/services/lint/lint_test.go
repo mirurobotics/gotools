@@ -91,7 +91,7 @@ func TestRunLint_DeadcodeError_SurfacedToErrW(t *testing.T) {
 }
 
 func TestRunLintSteps_UntidyModuleFails(t *testing.T) {
-	chdirModule(t, "module example.com/tidy\n")
+	chdirModule(t, untidyGoMod)
 	//nolint:exhaustruct // only testing the go mod tidy step
 	opts := LintOpts{
 		NoGofumpt:  true,

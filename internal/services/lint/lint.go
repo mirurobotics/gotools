@@ -83,16 +83,10 @@ func runLintSteps(
 		}
 	}
 
-	if !opts.NoTidy {
-		start := time.Now()
-		err := RunGoModTidy(opts.Out, opts.Err, opts.DoFix)
-		timings = append(timings, stepTiming{"go mod tidy", time.Since(start)})
-		if err != nil {
-			failures = append(failures, "go mod tidy")
-		}
-	}
-
-	fails, times := runAnalyzers(opts)
+	fails, times := collectResults(runTidy(opts))
+	failures = append(failures, fails...)
+	timings = append(timings, times...)
+	fails, times = runAnalyzers(opts)
 	failures = append(failures, fails...)
 	timings = append(timings, times...)
 
@@ -132,6 +126,15 @@ func runCustomLinter(opts LintOpts) (bool, error) {
 		totalDiags += diags
 	}
 	return totalDiags > 0, nil
+}
+
+func runTidy(opts LintOpts) []stepResult {
+	if opts.NoTidy {
+		return nil
+	}
+	return []stepResult{timedRun("go mod tidy", func() error {
+		return RunGoModTidy(opts.Out, opts.Err, opts.DoFix)
+	})}
 }
 
 type stepResult struct {

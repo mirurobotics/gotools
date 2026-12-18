@@ -39,43 +39,55 @@ func TestFilterDeadcodeOutput(t *testing.T) {
 	}
 }
 
+const (
+	tidyGoMod   = "module example.com/tidy\n\ngo 1.25\n"
+	untidyGoMod = tidyGoMod + "\nrequire example.com/dep v0.0.0\n" +
+		"\nreplace example.com/dep => ./dep\n"
+)
+
 func TestRunGoModTidy_CheckTidy(t *testing.T) {
-	chdirModule(t, "module example.com/tidy\n\ngo 1.25\n")
+	chdirModule(t, tidyGoMod)
 	if err := RunGoModTidy(io.Discard, io.Discard, false); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
 }
 
 func TestRunGoModTidy_CheckUntidy(t *testing.T) {
-	chdirModule(t, "module example.com/tidy\n")
+	chdirModule(t, untidyGoMod)
 	if err := RunGoModTidy(io.Discard, io.Discard, false); err == nil {
 		t.Error("expected error for an untidy go.mod")
 	}
 }
 
 func TestRunGoModTidy_Fix(t *testing.T) {
-	dir := chdirModule(t, "module example.com/tidy\n")
+	chdirModule(t, untidyGoMod)
 	if err := RunGoModTidy(io.Discard, io.Discard, true); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	data, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "\ngo ") {
+	if strings.Contains(string(data), "require") {
 		t.Errorf("go.mod not tidied: %q", data)
 	}
 }
 
-func chdirModule(t *testing.T, goMod string) string {
+func chdirModule(t *testing.T, goMod string) {
 	t.Helper()
-	dir := t.TempDir()
-	err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(goMod), 0o600)
-	if err != nil {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("dep", 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Chdir(dir)
-	return dir
+	writeFile(t, filepath.Join("dep", "go.mod"), "module example.com/dep\n\ngo 1.25\n")
+	writeFile(t, "go.mod", goMod)
+}
+
+func writeFile(t *testing.T, name, content string) {
+	t.Helper()
+	if err := os.WriteFile(name, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestRunExternal_Success(t *testing.T) {
