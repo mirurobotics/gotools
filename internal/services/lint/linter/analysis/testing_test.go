@@ -156,6 +156,20 @@ func g(d D) { d.Skip() }`,
 			want: nil,
 		},
 		{
+			name: "handle field name on a bare identifier",
+			src: `package foo; import "testing"
+type s struct{ d *testing.T }
+func g(d D) { d.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "param of a func-typed field",
+			src: `package foo; import "testing"
+type s struct{ check func(d *testing.T) }
+func g(x X) { x.d.Skip() }`,
+			want: nil,
+		},
+		{
 			name: "handle used in a closure",
 			src: `package foo; import "testing"
 func f(t *testing.T) { func() { t.Skip() }() }`,
