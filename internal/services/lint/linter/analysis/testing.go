@@ -59,11 +59,26 @@ func isHandleMethod(
 	if base == nil || !slices.Contains(methods, sel.Sel.Name) {
 		return false
 	}
-	if base.Obj == nil {
+	if isFieldAccess(sel.X) {
 		return fields[base.Name]
+	}
+	if base.Obj == nil {
+		return false
 	}
 	decl, ok := base.Obj.Decl.(*ast.Field)
 	return ok && IsTestingHandle(decl.Type, pkg)
+}
+
+func isFieldAccess(expr ast.Expr) bool {
+	switch expr := expr.(type) {
+	case *ast.ParenExpr:
+		return isFieldAccess(expr.X)
+	case *ast.StarExpr:
+		return isFieldAccess(expr.X)
+	case *ast.SelectorExpr:
+		return true
+	}
+	return false
 }
 
 // IsTestingType reports whether expr is a test handle or *testing.M.

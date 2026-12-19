@@ -183,6 +183,13 @@ func TestF(t *testing.T) { fix.t.Skip() }`,
 			want: []string{"Skip"},
 		},
 		{
+			name: "package-level var from another file",
+			src: `package foo; import "testing"
+func TestF(d *testing.T) {}
+func g() { d.Skip() }`,
+			want: nil,
+		},
+		{
 			name: "closure param that shadows a handle",
 			src: `package foo; import "testing"
 func f(t *testing.T) { func(t D) { t.Skip() }(nil) }`,
