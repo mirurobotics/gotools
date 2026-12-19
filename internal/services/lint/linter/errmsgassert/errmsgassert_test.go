@@ -90,6 +90,20 @@ func assertMsg(tb testing.TB, err error, want string) {
 	})
 }
 
+func TestCheck_TestFileWithoutTestingImportFlagged(t *testing.T) {
+	runCheckCase(t, checkCase{
+		filename: "foo_test.go",
+		src: `package foo
+
+func (s *Suite) TestRun() {
+	s.Equal("boom", run().Error())
+}
+`,
+		wantN:   1,
+		wantMsg: "",
+	})
+}
+
 func TestCheck_NoTestingImportNotFlagged(t *testing.T) {
 	runCheckCase(t, checkCase{
 		filename: "foo.go",
@@ -130,6 +144,22 @@ import "testing"
 func TestF(t *testing.T) {
 	t.Error("wrong error")
 	log.Error("wrong error")
+}
+`,
+		wantN:   0,
+		wantMsg: "",
+	})
+}
+
+func TestCheck_ChainedLoggerCallNotFlagged(t *testing.T) {
+	runCheckCase(t, checkCase{
+		filename: "foo_test.go",
+		src: `package foo
+
+import "testing"
+
+func TestF(t *testing.T) {
+	log.Error().Msg("boom")
 }
 `,
 		wantN:   0,
@@ -201,6 +231,24 @@ func TestF(t *testing.T) {
 		wantN:   1,
 		wantMsg: "",
 	})
+}
+
+func TestCheck_WrappedReceiverReportsErrorLine(t *testing.T) {
+	src := `package foo
+
+import "testing"
+
+func TestF(t *testing.T) {
+	_ = run(
+		1,
+	).Error()
+	_ = run(
+		2,
+	).Error() //nolint:errmsgassert
+}
+`
+	fset, file := linttest.Parse(t, "foo_test.go", src)
+	linttest.AssertLines(t, Check(fset, "foo_test.go", file), []int{8}, "")
 }
 
 func TestCheck_AliasedTestingImportFlagged(t *testing.T) {
