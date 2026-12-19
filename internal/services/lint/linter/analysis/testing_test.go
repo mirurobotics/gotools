@@ -136,10 +136,75 @@ func f(t *testing.T, b *testing.B) { t.Skip(); b.SkipNow(); t.Log() }`,
 			want: []string{"Skip"},
 		},
 		{
+			name: "parenthesized handle",
+			src: `package foo; import "testing"
+func f(t *testing.T) { (t).Skip(); (*t).SkipNow() }`,
+			want: []string{"Skip", "SkipNow"},
+		},
+		{
 			name: "handle held on a struct field",
 			src: `package foo; import "testing"
 type s struct{ t *testing.T }
 func (x s) f() { x.t.Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "handle name from another func",
+			src: `package foo; import "testing"
+func f(d *testing.T) {}
+func g(d D) { d.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "handle field name on a bare identifier",
+			src: `package foo; import "testing"
+type s struct{ d *testing.T }
+func g(d D) { d.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "param of a func-typed field",
+			src: `package foo; import "testing"
+type s struct{ check func(d *testing.T) }
+func g(x X) { x.d.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "dereferenced handle field",
+			src: `package foo; import "testing"
+type s struct{ t *testing.T }
+func (x s) f() { (*x.t).Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "handle field of a struct in another file",
+			src: `package foo; import "testing"
+func TestF(t *testing.T) { fix.t.Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "package-level var from another file",
+			src: `package foo; import "testing"
+func TestF(d *testing.T) {}
+func g() { d.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "closure param that shadows a handle",
+			src: `package foo; import "testing"
+func f(t *testing.T) { func(t D) { t.Skip() }(nil) }`,
+			want: nil,
+		},
+		{
+			name: "handle used in a closure",
+			src: `package foo; import "testing"
+func f(t *testing.T) { func() { t.Skip() }() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "handle param of a package-level func literal",
+			src: `package foo; import "testing"
+var f = func(t *testing.T) { t.Skip() }`,
 			want: []string{"Skip"},
 		},
 		{

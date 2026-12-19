@@ -5,22 +5,18 @@ import (
 	"slices"
 )
 
-// TestingHandleSelectors returns handle method selectors; handle names match file-wide.
+// TestingHandleSelectors returns handle method selectors; idents resolve by scope.
 func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorExpr {
 	pkg := TestingPkgName(file)
 	if pkg == "" {
 		return nil
 	}
 
-	handles := testingHandleNames(file, pkg)
-	if len(handles) == 0 {
-		return nil
-	}
-
+	selectorNames := selectorHandleNames(file, pkg)
 	var sels []*ast.SelectorExpr
 	ast.Inspect(file, func(node ast.Node) bool {
 		sel, ok := node.(*ast.SelectorExpr)
-		if ok && isHandleMethod(sel, handles, methods) {
+		if ok && isHandleMethod(sel, pkg, selectorNames, methods) {
 			sels = append(sels, sel)
 		}
 		return true
@@ -31,35 +27,58 @@ func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorEx
 // TestingPkgName returns the local name of the testing import, or "".
 func TestingPkgName(file *ast.File) string { return PkgImportName(file, "testing") }
 
-func testingHandleNames(file *ast.File, pkg string) map[string]bool {
+func selectorHandleNames(file *ast.File, pkg string) map[string]bool {
 	names := make(map[string]bool)
 	ast.Inspect(file, func(node ast.Node) bool {
-		field, ok := node.(*ast.Field)
-		if !ok || !IsTestingHandle(field.Type, pkg) {
-			return true
-		}
-		for _, name := range field.Names {
-			names[name.Name] = true
+		switch node := node.(type) {
+		case *ast.StructType:
+			addHandleNames(names, node.Fields, pkg)
+		case *ast.FuncDecl:
+			addHandleNames(names, node.Type.Params, pkg)
 		}
 		return true
 	})
 	return names
 }
 
-func isHandleMethod(
-	sel *ast.SelectorExpr, handles map[string]bool, methods []string,
-) bool {
-	return slices.Contains(methods, sel.Sel.Name) && handles[selectorBase(sel.X)]
+func addHandleNames(names map[string]bool, fields *ast.FieldList, pkg string) {
+	for _, field := range fields.List {
+		if !IsTestingHandle(field.Type, pkg) {
+			continue
+		}
+		for _, name := range field.Names {
+			names[name.Name] = true
+		}
+	}
 }
 
-func selectorBase(expr ast.Expr) string {
-	switch expr := expr.(type) {
-	case *ast.Ident:
-		return expr.Name
-	case *ast.SelectorExpr:
-		return expr.Sel.Name
+func isHandleMethod(
+	sel *ast.SelectorExpr, pkg string, selectorNames map[string]bool, methods []string,
+) bool {
+	base := BaseIdent(sel.X)
+	if base == nil || !slices.Contains(methods, sel.Sel.Name) {
+		return false
 	}
-	return ""
+	if isFieldAccess(sel.X) {
+		return selectorNames[base.Name]
+	}
+	if base.Obj == nil {
+		return false
+	}
+	decl, ok := base.Obj.Decl.(*ast.Field)
+	return ok && IsTestingHandle(decl.Type, pkg)
+}
+
+func isFieldAccess(expr ast.Expr) bool {
+	switch expr := expr.(type) {
+	case *ast.ParenExpr:
+		return isFieldAccess(expr.X)
+	case *ast.StarExpr:
+		return isFieldAccess(expr.X)
+	case *ast.SelectorExpr:
+		return true
+	}
+	return false
 }
 
 // IsTestingType reports whether expr is a test handle or *testing.M.
