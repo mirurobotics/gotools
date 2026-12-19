@@ -12,11 +12,11 @@ func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorEx
 		return nil
 	}
 
-	fields := fieldHandleNames(file, pkg)
+	selectorNames := selectorHandleNames(file, pkg)
 	var sels []*ast.SelectorExpr
 	ast.Inspect(file, func(node ast.Node) bool {
 		sel, ok := node.(*ast.SelectorExpr)
-		if ok && isHandleMethod(sel, pkg, fields, methods) {
+		if ok && isHandleMethod(sel, pkg, selectorNames, methods) {
 			sels = append(sels, sel)
 		}
 		return true
@@ -27,7 +27,7 @@ func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorEx
 // TestingPkgName returns the local name of the testing import, or "".
 func TestingPkgName(file *ast.File) string { return PkgImportName(file, "testing") }
 
-func fieldHandleNames(file *ast.File, pkg string) map[string]bool {
+func selectorHandleNames(file *ast.File, pkg string) map[string]bool {
 	names := make(map[string]bool)
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch node := node.(type) {
@@ -53,14 +53,14 @@ func addHandleNames(names map[string]bool, fields *ast.FieldList, pkg string) {
 }
 
 func isHandleMethod(
-	sel *ast.SelectorExpr, pkg string, fields map[string]bool, methods []string,
+	sel *ast.SelectorExpr, pkg string, selectorNames map[string]bool, methods []string,
 ) bool {
 	base := BaseIdent(sel.X)
 	if base == nil || !slices.Contains(methods, sel.Sel.Name) {
 		return false
 	}
 	if isFieldAccess(sel.X) {
-		return fields[base.Name]
+		return selectorNames[base.Name]
 	}
 	if base.Obj == nil {
 		return false
