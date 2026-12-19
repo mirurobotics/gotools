@@ -170,6 +170,25 @@ func g(x X) { x.d.Skip() }`,
 			want: nil,
 		},
 		{
+			name: "dereferenced handle field",
+			src: `package foo; import "testing"
+type s struct{ t *testing.T }
+func (x s) f() { (*x.t).Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "handle field of a struct in another file",
+			src: `package foo; import "testing"
+func TestF(t *testing.T) { fix.t.Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "closure param that shadows a handle",
+			src: `package foo; import "testing"
+func f(t *testing.T) { func(t D) { t.Skip() }(nil) }`,
+			want: nil,
+		},
+		{
 			name: "handle used in a closure",
 			src: `package foo; import "testing"
 func f(t *testing.T) { func() { t.Skip() }() }`,
