@@ -149,6 +149,25 @@ func (x s) f() { x.t.Skip() }`,
 			want: []string{"Skip"},
 		},
 		{
+			name: "handle name from another func",
+			src: `package foo; import "testing"
+func f(d *testing.T) {}
+func g(d D) { d.Skip() }`,
+			want: nil,
+		},
+		{
+			name: "handle used in a closure",
+			src: `package foo; import "testing"
+func f(t *testing.T) { func() { t.Skip() }() }`,
+			want: []string{"Skip"},
+		},
+		{
+			name: "handle param of a package-level func literal",
+			src: `package foo; import "testing"
+var f = func(t *testing.T) { t.Skip() }`,
+			want: []string{"Skip"},
+		},
+		{
 			name: "receivers that are not handles",
 			src: `package foo; import "testing"
 func f(t *testing.T, d D) { d.Skip(); g().Skip() }`,

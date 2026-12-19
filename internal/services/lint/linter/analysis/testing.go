@@ -2,38 +2,44 @@ package analysis
 
 import (
 	"go/ast"
+	"maps"
 	"slices"
 )
 
-// TestingHandleSelectors returns handle method selectors; handle names match file-wide.
+// TestingHandleSelectors returns handle method selectors; params match in their decl.
 func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorExpr {
 	pkg := TestingPkgName(file)
 	if pkg == "" {
 		return nil
 	}
 
-	handles := testingHandleNames(file, pkg)
-	if len(handles) == 0 {
-		return nil
-	}
-
+	fields := structHandleNames(file, pkg)
 	var sels []*ast.SelectorExpr
-	ast.Inspect(file, func(node ast.Node) bool {
-		sel, ok := node.(*ast.SelectorExpr)
-		if ok && isHandleMethod(sel, handles, methods) {
-			sels = append(sels, sel)
-		}
-		return true
-	})
+	for _, decl := range file.Decls {
+		handles := testingHandleNames(decl, pkg)
+		maps.Copy(handles, fields)
+		sels = append(sels, handleMethodSelectors(decl, handles, methods)...)
+	}
 	return sels
 }
 
 // TestingPkgName returns the local name of the testing import, or "".
 func TestingPkgName(file *ast.File) string { return PkgImportName(file, "testing") }
 
-func testingHandleNames(file *ast.File, pkg string) map[string]bool {
+func structHandleNames(file *ast.File, pkg string) map[string]bool {
 	names := make(map[string]bool)
 	ast.Inspect(file, func(node ast.Node) bool {
+		if structType, ok := node.(*ast.StructType); ok {
+			maps.Copy(names, testingHandleNames(structType, pkg))
+		}
+		return true
+	})
+	return names
+}
+
+func testingHandleNames(root ast.Node, pkg string) map[string]bool {
+	names := make(map[string]bool)
+	ast.Inspect(root, func(node ast.Node) bool {
 		field, ok := node.(*ast.Field)
 		if !ok || !IsTestingHandle(field.Type, pkg) {
 			return true
@@ -44,6 +50,20 @@ func testingHandleNames(file *ast.File, pkg string) map[string]bool {
 		return true
 	})
 	return names
+}
+
+func handleMethodSelectors(
+	decl ast.Decl, handles map[string]bool, methods []string,
+) []*ast.SelectorExpr {
+	var sels []*ast.SelectorExpr
+	ast.Inspect(decl, func(node ast.Node) bool {
+		sel, ok := node.(*ast.SelectorExpr)
+		if ok && isHandleMethod(sel, handles, methods) {
+			sels = append(sels, sel)
+		}
+		return true
+	})
+	return sels
 }
 
 func isHandleMethod(
