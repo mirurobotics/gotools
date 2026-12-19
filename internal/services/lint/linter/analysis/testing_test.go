@@ -136,6 +136,12 @@ func f(t *testing.T, b *testing.B) { t.Skip(); b.SkipNow(); t.Log() }`,
 			want: []string{"Skip"},
 		},
 		{
+			name: "parenthesized handle",
+			src: `package foo; import "testing"
+func f(t *testing.T) { (t).Skip(); (*t).SkipNow() }`,
+			want: []string{"Skip", "SkipNow"},
+		},
+		{
 			name: "handle held on a struct field",
 			src: `package foo; import "testing"
 type s struct{ t *testing.T }

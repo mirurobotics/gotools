@@ -49,17 +49,8 @@ func testingHandleNames(file *ast.File, pkg string) map[string]bool {
 func isHandleMethod(
 	sel *ast.SelectorExpr, handles map[string]bool, methods []string,
 ) bool {
-	return slices.Contains(methods, sel.Sel.Name) && handles[selectorBase(sel.X)]
-}
-
-func selectorBase(expr ast.Expr) string {
-	switch expr := expr.(type) {
-	case *ast.Ident:
-		return expr.Name
-	case *ast.SelectorExpr:
-		return expr.Sel.Name
-	}
-	return ""
+	base := BaseIdent(sel.X)
+	return base != nil && handles[base.Name] && slices.Contains(methods, sel.Sel.Name)
 }
 
 // IsTestingType reports whether expr is a test handle or *testing.M.
