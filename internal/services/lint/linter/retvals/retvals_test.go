@@ -120,6 +120,18 @@ func f() (error, error) { return nil, nil }
 	})
 }
 
+func TestCheck_ErrorFirstFlagged(t *testing.T) {
+	runCheckCase(t, checkCase{
+		filename: "foo.go",
+		src: `package foo
+
+func f() (error, int) { return nil, 0 }
+`,
+		wantN:   1,
+		wantMsg: "function f returns (error, int)" + wantSuffix,
+	})
+}
+
 func TestCheck_ErrorSliceFlagged(t *testing.T) {
 	runCheckCase(t, checkCase{
 		filename: "foo.go",
