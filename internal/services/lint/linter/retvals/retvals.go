@@ -47,8 +47,11 @@ func hasOneValue(results *ast.FieldList) bool {
 }
 
 func isError(expr ast.Expr) bool {
-	ident, ok := expr.(*ast.Ident)
-	return ok && ident.Name == "error"
+	ident := analysis.BaseIdent(expr)
+	if ident == nil {
+		return false
+	}
+	return ident.Name == "error" || strings.HasSuffix(ident.Name, "Error")
 }
 
 func formatResults(results *ast.FieldList) string {
