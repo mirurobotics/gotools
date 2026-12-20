@@ -1,6 +1,10 @@
 package stdjson
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/mirurobotics/gotools/internal/services/lint/linter/linttest"
+)
 
 func TestCheck_MarshalJSONMethodSkipped(t *testing.T) {
 	runCheckCase(t, checkCase{
@@ -70,4 +74,23 @@ func (t T) Encode() ([]byte, error) {
 		wantN:   1,
 		wantMsg: marshalMsg,
 	})
+}
+
+func TestCheck_SkipEndsWithMarshalerMethod(t *testing.T) {
+	src := `package foo
+
+import "encoding/json"
+
+type T struct{ V int }
+
+func (t T) MarshalJSON() ([]byte, error) {
+	return json.Marshal(t.V)
+}
+
+func f(v any) ([]byte, error) {
+	return json.Marshal(v)
+}
+`
+	fset, file := linttest.Parse(t, "foo.go", src)
+	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{12}, "")
 }
