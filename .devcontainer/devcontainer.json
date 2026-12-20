@@ -2,7 +2,7 @@
 // Format reference: https://containers.dev/implementors/json_reference/
 {
   "name": "gotools",
-  "image": "mcr.microsoft.com/devcontainers/go:1.25-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/go:1.26-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
