@@ -215,6 +215,12 @@ func f(v any) ([]byte, error) {
 	})
 }
 
+func runCheckCase(t *testing.T, tc checkCase) {
+	t.Helper()
+	fset, file := linttest.Parse(t, tc.filename, tc.src)
+	linttest.AssertCount(t, Check(fset, tc.filename, file), tc.wantN, tc.wantMsg)
+}
+
 func TestCheck_EachUseReportedOnItsLine(t *testing.T) {
 	src := `package foo
 
@@ -227,10 +233,4 @@ func f(v any) {
 `
 	fset, file := linttest.Parse(t, "foo.go", src)
 	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{6, 7}, "")
-}
-
-func runCheckCase(t *testing.T, tc checkCase) {
-	t.Helper()
-	fset, file := linttest.Parse(t, tc.filename, tc.src)
-	linttest.AssertCount(t, Check(fset, tc.filename, file), tc.wantN, tc.wantMsg)
 }
