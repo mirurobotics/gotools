@@ -228,6 +228,12 @@ func f() (int, bool) { return 0, false }
 	})
 }
 
+func runCheckCase(t *testing.T, tc checkCase) {
+	t.Helper()
+	fset, file := linttest.Parse(t, tc.filename, tc.src)
+	linttest.AssertCount(t, Check(fset, tc.filename, file), tc.wantN, tc.wantMsg)
+}
+
 func TestCheck_NolintOnLaterSignatureLineDoesNotExempt(t *testing.T) {
 	src := `package foo
 
@@ -253,10 +259,4 @@ func h() (string, bool) { return "", false }
 `
 	fset, file := linttest.Parse(t, "foo.go", src)
 	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{3, 7}, "")
-}
-
-func runCheckCase(t *testing.T, tc checkCase) {
-	t.Helper()
-	fset, file := linttest.Parse(t, tc.filename, tc.src)
-	linttest.AssertCount(t, Check(fset, tc.filename, file), tc.wantN, tc.wantMsg)
 }
