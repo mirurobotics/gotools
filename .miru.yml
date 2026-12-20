@@ -1,6 +1,6 @@
 lint:
   paths: internal
-  exclude: nofmt,bgctx,tempdir,errmsgassert
+  exclude: nofmt,bgctx,tempdir,errmsgassert,retvals
   goos: windows
 covgate: &covgate
   packages: ./internal/...
