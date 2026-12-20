@@ -1,4 +1,4 @@
-package jsonx
+package stdjson
 
 import (
 	"go/ast"
@@ -10,7 +10,7 @@ import (
 // Check reports uses of encoding/json's Marshal, MarshalIndent and Unmarshal.
 func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diagnostic {
 	jsonPkg := analysis.PkgImportName(file, "encoding/json")
-	if jsonPkg == "" || file.Name.Name == "jsonx" {
+	if jsonPkg == "" {
 		return nil
 	}
 
@@ -31,7 +31,7 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 		}
 
 		pos := fset.Position(sel.Pos())
-		if analysis.NolintOnLines(fset, file, "jsonx", pos.Line, pos.Line) {
+		if analysis.NolintOnLines(fset, file, "stdjson", pos.Line, pos.Line) {
 			return true
 		}
 
