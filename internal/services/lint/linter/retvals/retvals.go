@@ -17,15 +17,14 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 		if !ok || hasOneValue(funcDecl.Type.Results) {
 			continue
 		}
-		first := fset.Position(funcDecl.Pos()).Line
-		last := fset.Position(funcDecl.Type.End()).Line
-		if analysis.NolintOnLines(fset, file, "retvals", first-1, last) {
+		pos := fset.Position(funcDecl.Pos())
+		if analysis.NolintOnLines(fset, file, "retvals", pos.Line-1, pos.Line) {
 			continue
 		}
 
 		diags = append(diags, analysis.Diagnostic{
 			File: filename,
-			Line: first,
+			Line: pos.Line,
 			Message: fmt.Sprintf(
 				"function %s returns %s; return one value, plus an error when"+
 					" it can fail: a named type for several values, a"+
