@@ -41,7 +41,10 @@ func Check(
 			File:    filename,
 			Line:    pos.Line,
 			Message: fmt.Sprintf(
-				"%s is %d lines (limit %d)", labeled.label, count, maxLen,
+				"%s is %d lines (limit %d)",
+				labeled.label,
+				count,
+				maxLen,
 			),
 		})
 		return true
