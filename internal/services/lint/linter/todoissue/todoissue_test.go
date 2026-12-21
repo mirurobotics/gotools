@@ -243,8 +243,8 @@ var r = 1
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "foo.go", tc.src)
-	diags := Check(fset, "foo.go", file)
+	parsed := linttest.Parse(t, "foo.go", tc.src)
+	diags := Check(parsed.Fset, "foo.go", parsed.File)
 	linttest.AssertLines(t, diags, tc.wantLines, message)
 	for _, diag := range diags {
 		if diag.File != "foo.go" {

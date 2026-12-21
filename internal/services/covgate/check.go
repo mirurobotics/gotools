@@ -25,28 +25,38 @@ type checkPackageCtx struct {
 
 func (r *runner) checkPackage(pkg string, ctx checkPackageCtx) checkResult {
 	relPkg := gocover.RelPkg(pkg, ctx.module)
-	threshold, hasExplicitCovgate := packageThreshold(relPkg, ctx.threshold)
+	required, err := gocover.GetThreshold("./"+relPkg, ctx.threshold)
+	if err != nil {
+		return thresholdFailedResult(relPkg, err)
+	}
+	return r.checkCoverage(pkg, relPkg, required, ctx)
+}
+
+func (r *runner) checkCoverage(
+	pkg, relPkg string, required gocover.Threshold, ctx checkPackageCtx,
+) checkResult {
 	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
 
 	start := time.Now()
-	coverage, output, testErr := r.measure(pkg, testPaths)
+	measured, testErr := r.measure(pkg, testPaths)
 	elapsed := time.Since(start)
 
 	if testErr != nil {
-		return testsFailedResult(relPkg, output, elapsed)
+		return testsFailedResult(relPkg, measured.Output, elapsed)
 	}
+	coverage := measured.Coverage
 
 	row := func(status, suffix string) string {
 		return fmt.Sprintf(
 			"%-7s  %7.1f%%  %7.1f%%  %8s  %s%s\n",
-			status, coverage, threshold, fmtDuration(elapsed), relPkg, suffix,
+			status, coverage, required.Percent, fmtDuration(elapsed), relPkg, suffix,
 		)
 	}
-	if coverage < threshold {
+	if coverage < required.Percent {
 		return checkResult{row("FAIL", ""), false, elapsed}
 	}
-	if ctx.tightnessEnabled && hasExplicitCovgate && coverage > 0 {
-		if gap := coverage - threshold; gap > ctx.tightnessTolerance {
+	if ctx.tightnessEnabled && required.Explicit && coverage > 0 {
+		if gap := coverage - required.Percent; gap > ctx.tightnessTolerance {
 			suffix := fmt.Sprintf(
 				" (required lags actual by %.1fpp; update .covgate to >= %.1f)",
 				gap, coverage-ctx.tightnessTolerance,
@@ -76,11 +86,12 @@ func (r *runner) checkTestOnly(pkg string, ctx checkPackageCtx) checkResult {
 	return checkResult{b.String(), true, elapsed}
 }
 
-func packageThreshold(relPkg string, def float64) (threshold float64, explicit bool) {
-	if found, ok := gocover.LookupThreshold("./" + relPkg); ok {
-		return found, true
-	}
-	return def, false
+func thresholdFailedResult(relPkg string, err error) checkResult {
+	row := fmt.Sprintf(
+		"%-7s  %8s  %8s  %8s  %s (%v)\n",
+		"FAIL", "---", "---", "---", relPkg, err,
+	)
+	return checkResult{row, false, 0}
 }
 
 func testsFailedResult(

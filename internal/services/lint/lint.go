@@ -40,14 +40,14 @@ func RunLint(opts LintOpts) error {
 	}
 
 	totalStart := time.Now()
-	failures, timings, fatal := runLintSteps(opts)
-	printTimings(opts.Out, timings, time.Since(totalStart))
+	report, fatal := runLintSteps(opts)
+	printTimings(opts.Out, report.timings, time.Since(totalStart))
 
 	if fatal != nil {
 		return fatal
 	}
-	if len(failures) > 0 {
-		return fmt.Errorf("lint failed: %s", strings.Join(failures, ", "))
+	if len(report.failures) > 0 {
+		return fmt.Errorf("lint failed: %s", strings.Join(report.failures, ", "))
 	}
 
 	_, _ = fmt.Fprintln(opts.Out, "Lint complete")
@@ -59,38 +59,44 @@ type stepTiming struct {
 	duration time.Duration
 }
 
-type lintStep func(LintOpts) (failures []string, timings []stepTiming)
+type lintReport struct {
+	failures []string
+	timings  []stepTiming
+}
 
-func runLintSteps(
-	opts LintOpts,
-) (failures []string, timings []stepTiming, fatal error) {
+type lintStep func(LintOpts) lintReport
+
+func runLintSteps(opts LintOpts) (lintReport, error) {
+	var report lintReport
 	if opts.Paths != "" {
 		start := time.Now()
 		hadIssues, err := runCustomLinter(opts)
-		timings = append(timings, stepTiming{"custom linter", time.Since(start)})
+		timing := stepTiming{"custom linter", time.Since(start)}
+		report.timings = append(report.timings, timing)
 		if err != nil {
-			return failures, timings, err
+			return report, err
 		}
 		if hadIssues {
-			failures = append(failures, "custom linter")
+			report.failures = append(report.failures, "custom linter")
 		}
 	}
 
 	if !opts.NoGofumpt {
 		start := time.Now()
 		err := RunGofumpt(opts.Out, opts.Err, opts.DoFix)
-		timings = append(timings, stepTiming{"gofumpt", time.Since(start)})
+		timing := stepTiming{"gofumpt", time.Since(start)}
+		report.timings = append(report.timings, timing)
 		if err != nil {
-			return failures, timings, fmt.Errorf("gofumpt: %w", err)
+			return report, fmt.Errorf("gofumpt: %w", err)
 		}
 	}
 
 	for _, step := range []lintStep{runTidy, runAnalyzers, runGolangciTargets} {
-		fails, times := step(opts)
-		failures = append(failures, fails...)
-		timings = append(timings, times...)
+		stepReport := step(opts)
+		report.failures = append(report.failures, stepReport.failures...)
+		report.timings = append(report.timings, stepReport.timings...)
 	}
-	return failures, timings, nil
+	return report, nil
 }
 
 func runCustomLinter(opts LintOpts) (bool, error) {
@@ -108,10 +114,11 @@ func runCustomLinter(opts LintOpts) (bool, error) {
 			continue
 		}
 		_, _ = fmt.Fprintf(opts.Out, "Running custom linter on %s...\n", path)
-		diags, fixed, runErr := linter.Run(path, opts.DoFix, cfg)
+		summary, runErr := linter.Run(path, opts.DoFix, cfg)
 		if runErr != nil {
 			return false, fmt.Errorf("custom linter on %s: %w", path, runErr)
 		}
+		fixed, diags := summary.FilesFixed, summary.Diags
 		if opts.DoFix && fixed > 0 {
 			_, _ = fmt.Fprintf(opts.Out, "%d file(s) fixed in %s.\n", fixed, path)
 		}
@@ -128,16 +135,16 @@ type stepResult struct {
 	failed bool
 }
 
-func runTidy(opts LintOpts) (failures []string, timings []stepTiming) {
+func runTidy(opts LintOpts) lintReport {
 	if opts.NoTidy {
-		return nil, nil
+		return lintReport{failures: nil, timings: nil}
 	}
 	return collectResults([]stepResult{timedRun("go mod tidy", func() error {
 		return RunGoModTidy(opts.Out, opts.Err, opts.DoFix)
 	})})
 }
 
-func runAnalyzers(opts LintOpts) (failures []string, timings []stepTiming) {
+func runAnalyzers(opts LintOpts) lintReport {
 	runGolangci := !opts.NoGolangci
 	runDeadcode := opts.Deadcode
 
@@ -158,7 +165,7 @@ func runAnalyzers(opts LintOpts) (failures []string, timings []stepTiming) {
 	return collectResults(results)
 }
 
-func runAnalyzersParallel(opts LintOpts) (failures []string, timings []stepTiming) {
+func runAnalyzersParallel(opts LintOpts) lintReport {
 	var (
 		wg    sync.WaitGroup
 		gcR   stepResult
@@ -187,9 +194,9 @@ func runAnalyzersParallel(opts LintOpts) (failures []string, timings []stepTimin
 	return collectResults([]stepResult{gcR, dcR})
 }
 
-func runGolangciTargets(opts LintOpts) (failures []string, timings []stepTiming) {
+func runGolangciTargets(opts LintOpts) lintReport {
 	if opts.NoGolangci {
-		return nil, nil
+		return lintReport{failures: nil, timings: nil}
 	}
 	targets := goosTargets(opts.GOOS)
 	results := make([]stepResult, 0, len(targets))
@@ -222,14 +229,15 @@ func timedRun(name string, run func() error) stepResult {
 	return stepResult{timing: stepTiming{name, time.Since(start)}, failed: err != nil}
 }
 
-func collectResults(results []stepResult) (failures []string, timings []stepTiming) {
+func collectResults(results []stepResult) lintReport {
+	var report lintReport
 	for _, result := range results {
-		timings = append(timings, result.timing)
+		report.timings = append(report.timings, result.timing)
 		if result.failed {
-			failures = append(failures, result.timing.name)
+			report.failures = append(report.failures, result.timing.name)
 		}
 	}
-	return failures, timings
+	return report
 }
 
 func printTimings(out io.Writer, timings []stepTiming, total time.Duration) {

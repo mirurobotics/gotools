@@ -212,15 +212,16 @@ func TestCheck_NonContextSelectorBeforeContext(t *testing.T) {
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "test.go", tc.src)
-	linttest.AssertCount(t, Check(fset, "test.go", file), tc.wantN, tc.wantMsg)
+	parsed := linttest.Parse(t, "test.go", tc.src)
+	diags := Check(parsed.Fset, "test.go", parsed.File)
+	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }
 
 func TestFuncParams_NilParams(t *testing.T) {
 	//nolint:exhaustruct // only Type matters here
 	decl := &ast.FuncDecl{Type: &ast.FuncType{}}
-	if _, _, ok := funcParams(decl); ok {
-		t.Error("funcParams should report false for nil params")
+	if params := funcParams(decl); params != nil {
+		t.Errorf("funcParams = %v, want nil for nil params", params)
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mirurobotics/gotools/internal/services/gocover"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -13,10 +14,16 @@ func TestRun_OrphanTests_RunsUnclaimedPackage(t *testing.T) {
 	testutil.MakePkgDir(t, "internal/foo")
 
 	var ranPaths [][]string
-	job, patterns := orphanRunner(func(paths []string) ([]byte, error) {
+	job := orphanRunner(func(paths []string) ([]byte, error) {
 		ranPaths = append(ranPaths, paths)
 		return nil, nil
 	})
+	var patterns []string
+	listTestPackages := job.goListTestPackages
+	job.goListTestPackages = func(pattern string) ([]string, error) {
+		patterns = append(patterns, pattern)
+		return listTestPackages(pattern)
+	}
 
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
@@ -30,8 +37,8 @@ func TestRun_OrphanTests_RunsUnclaimedPackage(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if len(*patterns) != 1 || (*patterns)[0] != "./tests/..." {
-		t.Errorf("expected one test-dir listing of ./tests/..., got %v", *patterns)
+	if len(patterns) != 1 || patterns[0] != "./tests/..." {
+		t.Errorf("expected one test-dir listing of ./tests/..., got %v", patterns)
 	}
 	if len(ranPaths) != 1 {
 		t.Fatalf("expected exactly one orphan run, got %v", ranPaths)
@@ -45,7 +52,7 @@ func TestRun_OrphanTests_RunsUnclaimedPackage(t *testing.T) {
 func TestRun_OrphanTests_FailureFailsGate(t *testing.T) {
 	testutil.MakePkgDir(t, "internal/foo")
 
-	job, _ := orphanRunner(func([]string) ([]byte, error) {
+	job := orphanRunner(func([]string) ([]byte, error) {
 		return []byte("--- FAIL: TestBroken\n"), fmt.Errorf("exit status 1")
 	})
 
@@ -96,7 +103,7 @@ func TestRun_OrphanTests_NoTestDirSkipsLookup(t *testing.T) {
 func TestRun_OrphanTests_ClaimedPackageNotDuplicated(t *testing.T) {
 	testutil.MakePkgDir(t, "internal/foo")
 
-	job, _ := orphanRunner(func(paths []string) ([]byte, error) {
+	job := orphanRunner(func(paths []string) ([]byte, error) {
 		if len(paths) == 1 && paths[0] == "./tests/foo" {
 			t.Errorf("claimed test package scheduled as orphan: %v", paths)
 		}
@@ -120,7 +127,7 @@ func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
 	testutil.MakePkgDir(t, "internal/foo")
 
 	var ranPaths [][]string
-	job, _ := orphanRunner(func(paths []string) ([]byte, error) {
+	job := orphanRunner(func(paths []string) ([]byte, error) {
 		ranPaths = append(ranPaths, paths)
 		return nil, nil
 	})
@@ -128,9 +135,9 @@ func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
 		return []string{modName + "/internal/foo", modName + "/tests/bar"}, nil
 	}
 	var measured []string
-	job.measure = func(pkg string, _ []string) (float64, []byte, error) {
+	job.measure = func(pkg string, _ []string) (gocover.Measurement, error) {
 		measured = append(measured, pkg)
-		return 90.0, nil, nil
+		return gocover.Measurement{Coverage: 90.0, Output: nil}, nil
 	}
 
 	var buf bytes.Buffer
@@ -153,22 +160,20 @@ func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
 	}
 }
 
-func orphanRunner(runTests func([]string) ([]byte, error)) (*runner, *[]string) {
-	var listedPatterns []string
+func orphanRunner(runTests func([]string) ([]byte, error)) *runner {
 	//nolint:exhaustruct // test uses partial initialization
 	run := &runner{
 		goModule: func() (string, error) { return modName, nil },
 		goListPackages: func(string) ([]string, error) {
 			return []string{modName + "/internal/foo", modName + "/cmd/tool"}, nil
 		},
-		goListTestPackages: func(pattern string) ([]string, error) {
-			listedPatterns = append(listedPatterns, pattern)
+		goListTestPackages: func(string) ([]string, error) {
 			return []string{modName + "/tests/foo", modName + "/tests/bar"}, nil
 		},
 		measure:  fakeMeasure(90.0),
 		runTests: runTests,
 	}
-	return run, &listedPatterns
+	return run
 }
 
 func TestFindOrphanTests_EmptySrcPrefixOrphansAll(t *testing.T) {

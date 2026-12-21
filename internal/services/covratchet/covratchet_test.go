@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mirurobotics/gotools/internal/services/gocover"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -95,8 +96,8 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{
-		measure: func(string, []string) (float64, []byte, error) {
-			return 0, nil, fmt.Errorf("tests failed")
+		measure: func(string, []string) (gocover.Measurement, error) {
+			return gocover.Measurement{}, fmt.Errorf("tests failed")
 		},
 	}
 
@@ -274,6 +275,8 @@ func TestRatchetPackage_Ok(t *testing.T) {
 	}
 }
 
-func fakeMeasure(cov float64) func(string, []string) (float64, []byte, error) {
-	return func(string, []string) (float64, []byte, error) { return cov, nil, nil }
+func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error) {
+	return func(string, []string) (gocover.Measurement, error) {
+		return gocover.Measurement{Coverage: cov, Output: nil}, nil
+	}
 }

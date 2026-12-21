@@ -3,8 +3,10 @@ package gocover
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -67,28 +69,37 @@ func NonEmptyLines(text string) []string {
 	return lines
 }
 
-// GetThreshold reads the .covgate threshold, falling back to the default.
-func GetThreshold(pkgDir string, defaultThreshold float64) float64 {
-	if threshold, ok := LookupThreshold(pkgDir); ok {
-		return threshold
+type Threshold struct {
+	Percent  float64
+	Explicit bool
+}
+
+// GetThreshold reads the .covgate threshold, or the default when the file is missing.
+func GetThreshold(pkgDir string, defaultThreshold float64) (Threshold, error) {
+	percent, err := LookupThreshold(pkgDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Threshold{Percent: defaultThreshold, Explicit: false}, nil
 	}
-	return defaultThreshold
+	if err != nil {
+		return Threshold{}, err
+	}
+	return Threshold{Percent: percent, Explicit: true}, nil
 }
 
 // LookupThreshold reads the coverage threshold from a .covgate file.
-func LookupThreshold(pkgDir string) (float64, bool) {
+func LookupThreshold(pkgDir string) (float64, error) {
 	covFile := filepath.Join(pkgDir, ".covgate")
 	//nolint:gosec // G304: trusted file path
 	data, err := os.ReadFile(covFile)
 	if err != nil {
-		return 0, false
+		return 0, err
 	}
 	line := strings.TrimSpace(strings.Split(string(data), "\n")[0])
 	val, err := strconv.ParseFloat(line, 64)
 	if err != nil {
-		return 0, false
+		return 0, fmt.Errorf("parse %s: %w", covFile, err)
 	}
-	return val, true
+	return val, nil
 }
 
 // BuildTestPaths returns the test package paths for a source package.
@@ -109,18 +120,23 @@ func BuildTestPaths(pkg, relPkg, srcPrefix, testDir string) []string {
 	return paths
 }
 
+type Measurement struct {
+	Coverage float64
+	Output   []byte
+}
+
 // Measure runs tests for pkg with coverage and returns the percentage and output.
-func Measure(pkg string, testPaths []string) (float64, []byte, error) {
+func Measure(pkg string, testPaths []string) (Measurement, error) {
 	return MeasureWithEnv(pkg, testPaths, nil)
 }
 
 // MeasureWithEnv is Measure with extraEnv appended to the test environment.
 func MeasureWithEnv(
 	pkg string, testPaths []string, extraEnv []string,
-) (float64, []byte, error) {
+) (Measurement, error) {
 	tmpFile, err := os.CreateTemp("", "miru-coverage-*.out")
 	if err != nil {
-		return 0, nil, fmt.Errorf("create temp file: %w", err)
+		return Measurement{}, fmt.Errorf("create temp file: %w", err)
 	}
 	tmpPath := tmpFile.Name()
 	_ = tmpFile.Close()
@@ -135,15 +151,17 @@ func MeasureWithEnv(
 		testCmd.Env = append(testCmd.Env, extraEnv...)
 	}
 	output, testErr := testCmd.CombinedOutput()
+	measured := Measurement{Coverage: 0, Output: output}
 	if testErr != nil {
-		return 0, output, testErr
+		return measured, testErr
 	}
 
 	coverage, coverErr := ExtractCoverage(tmpPath)
 	if coverErr != nil {
-		return 0, output, fmt.Errorf("extract coverage: %w", coverErr)
+		return measured, fmt.Errorf("extract coverage: %w", coverErr)
 	}
-	return coverage, output, nil
+	measured.Coverage = coverage
+	return measured, nil
 }
 
 // ExtractCoverage parses the total coverage percentage from a Go coverage profile.

@@ -129,8 +129,8 @@ func TestX(t *testing.T) {
 	assert.Equal(t, got.C, v1.PodPending)
 }
 `
-	fset, file := linttest.Parse(t, "foo_test.go", src)
-	linttest.AssertLines(t, Check(fset, "foo_test.go", file), []int{11},
+	parsed := linttest.Parse(t, "foo_test.go", src)
+	linttest.AssertLines(t, Check(parsed.Fset, "foo_test.go", parsed.File), []int{11},
 		"3 asserts compare fields of got one at a time; compare the whole value"+
 			" in one assert, or move the checks into a helper that takes got")
 }
@@ -148,7 +148,7 @@ func TestCheck_IndexChangeStartsNewGroup(t *testing.T) {
 }
 
 func TestCheck_PkgAndGenericCallRootsHaveNoHelperHint(t *testing.T) {
-	fset, file := linttest.Parse(t, "foo_test.go", header+`func TestX(t *testing.T) {
+	parsed := linttest.Parse(t, "foo_test.go", header+`func TestX(t *testing.T) {
 	assert.Equal(t, 1, http.Load().A)
 	assert.Equal(t, 2, http.Load().B)
 	assert.Equal(t, 3, http.Load().C)
@@ -160,7 +160,7 @@ func TestCheck_PkgAndGenericCallRootsHaveNoHelperHint(t *testing.T) {
 	assert.Equal(t, 3, pair[int, string]().C)
 }
 `)
-	diags := Check(fset, "foo_test.go", file)
+	diags := Check(parsed.Fset, "foo_test.go", parsed.File)
 	linttest.AssertLines(t, diags, []int{12, 15, 18}, "")
 	for _, diag := range diags {
 		if strings.Contains(diag.Message, "helper") {
@@ -287,6 +287,7 @@ func TestX(t *testing.T) {
 	assert.Equal(t, 3, config.C)
 }
 `
-	fset, file := linttest.Parse(t, "foo_test.go", src)
-	linttest.AssertLines(t, Check(fset, "foo_test.go", file), []int{12}, "")
+	parsed := linttest.Parse(t, "foo_test.go", src)
+	diags := Check(parsed.Fset, "foo_test.go", parsed.File)
+	linttest.AssertLines(t, diags, []int{12}, "")
 }

@@ -12,15 +12,15 @@ func TestRun_Check_PkgnameViolation(t *testing.T) {
 
 func f() {}
 `)
-	diags, fixed, err := Run(dir, false, defaultCfg())
+	got, err := Run(dir, false, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 1 {
-		t.Errorf("expected 1 diagnostic, got %d", diags)
+	if got.Diags != 1 {
+		t.Errorf("expected 1 diagnostic, got %d", got.Diags)
 	}
-	if fixed != 0 {
-		t.Errorf("expected 0 fixed, got %d", fixed)
+	if got.FilesFixed != 0 {
+		t.Errorf("expected 0 fixed, got %d", got.FilesFixed)
 	}
 }
 
@@ -30,15 +30,15 @@ func TestRun_Fix_PkgnameViolationOnly(t *testing.T) {
 
 func f() {}
 `)
-	diags, fixed, err := Run(dir, true, defaultCfg())
+	got, err := Run(dir, true, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 1 {
-		t.Errorf("expected 1 diagnostic (pkgname), got %d", diags)
+	if got.Diags != 1 {
+		t.Errorf("expected 1 diagnostic (pkgname), got %d", got.Diags)
 	}
-	if fixed != 0 {
-		t.Errorf("expected 0 fixed (no auto-fixer), got %d", fixed)
+	if got.FilesFixed != 0 {
+		t.Errorf("expected 0 fixed (no auto-fixer), got %d", got.FilesFixed)
 	}
 }
 
@@ -53,15 +53,15 @@ import (
 
 func f() { _ = strings.ToUpper(os.Getenv("X")) }
 `)
-	diags, fixed, err := Run(dir, true, defaultCfg())
+	got, err := Run(dir, true, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 1 {
-		t.Errorf("expected 1 diagnostic (pkgname), got %d", diags)
+	if got.Diags != 1 {
+		t.Errorf("expected 1 diagnostic (pkgname), got %d", got.Diags)
 	}
-	if fixed != 1 {
-		t.Errorf("expected 1 fixed (imports), got %d", fixed)
+	if got.FilesFixed != 1 {
+		t.Errorf("expected 1 fixed (imports), got %d", got.FilesFixed)
 	}
 }
 
@@ -76,15 +76,15 @@ import (
 
 func f() { _ = strings.ToUpper(os.Getenv("X")) }
 `)
-	diags, fixed, err := Run(dir, false, defaultCfg())
+	got, err := Run(dir, false, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 2 {
-		t.Errorf("expected 2 diagnostics (pkgname + imports), got %d", diags)
+	if got.Diags != 2 {
+		t.Errorf("expected 2 diagnostics (pkgname + imports), got %d", got.Diags)
 	}
-	if fixed != 0 {
-		t.Errorf("expected 0 fixed, got %d", fixed)
+	if got.FilesFixed != 0 {
+		t.Errorf("expected 0 fixed, got %d", got.FilesFixed)
 	}
 }
 
@@ -101,14 +101,14 @@ func TestRun_Check_AllowedPkgnamePrefixes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			writeFile(t, dir+"/ok.go", "package "+tc.pkgName+"\n\nfunc f() {}\n")
-			diags, _, err := Run(dir, false, defaultCfg())
+			got, err := Run(dir, false, defaultCfg())
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diags != 0 {
+			if got.Diags != 0 {
 				t.Errorf(
 					"expected 0 diagnostics for package %q, got %d",
-					tc.pkgName, diags,
+					tc.pkgName, got.Diags,
 				)
 			}
 		})
@@ -127,15 +127,15 @@ func Hello() string {
 	return "hi"
 }
 `)
-	diags, fixed, err := Run(dir, true, defaultCfg())
+	got, err := Run(dir, true, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 1 {
-		t.Errorf("expected 1 diagnostic (pkgname), got %d", diags)
+	if got.Diags != 1 {
+		t.Errorf("expected 1 diagnostic (pkgname), got %d", got.Diags)
 	}
-	if fixed != 1 {
-		t.Errorf("expected 1 fixed (funcinline), got %d", fixed)
+	if got.FilesFixed != 1 {
+		t.Errorf("expected 1 fixed (funcinline), got %d", got.FilesFixed)
 	}
 
 	// #nosec G304 -- test reads a file created under t.TempDir.
@@ -152,7 +152,6 @@ func Hello() string { return "hi" }
 }
 
 func TestRun_Fix_AllFixersWithPkgname(t *testing.T) {
-	diags, fixed, got := runFix(t, defaultCfg(), collapsibleSrc("my_pkg"))
-	assertFixed(t, diags, fixed, got,
-		fixResult{diags: 1, fixed: 1, src: collapsedSrc("my_pkg")})
+	got := runFix(t, defaultCfg(), collapsibleSrc("my_pkg"))
+	assertFixed(t, got, fixResult{diags: 1, fixed: 1, src: collapsedSrc("my_pkg")})
 }

@@ -205,15 +205,15 @@ func TestRunGolangciTargets(t *testing.T) {
 			fakeGoTool(t, fakeGolangci(t, 1))
 			//nolint:exhaustruct // only testing target iteration
 			opts := LintOpts{GOOS: tc.goos, Out: io.Discard, Err: io.Discard}
-			failures, timings := runGolangciTargets(opts)
+			report := runGolangciTargets(opts)
 			steps := make([]string, 0, len(tc.want))
 			for _, goos := range tc.want {
 				steps = append(steps, "golangci-lint ("+goos+")")
 			}
-			if !slices.Equal(failures, steps) {
-				t.Errorf("failures = %v, want %v", failures, steps)
+			if !slices.Equal(report.failures, steps) {
+				t.Errorf("failures = %v, want %v", report.failures, steps)
 			}
-			if got := timingNames(timings); !slices.Equal(got, steps) {
+			if got := timingNames(report.timings); !slices.Equal(got, steps) {
 				t.Errorf("timings = %v, want %v", got, steps)
 			}
 		})
@@ -225,7 +225,7 @@ func TestRunGolangciTargets_PassesNewFromRev(t *testing.T) {
 	var out bytes.Buffer
 	//nolint:exhaustruct // only testing NewFromRev wiring
 	opts := LintOpts{GOOS: "windows", NewFromRev: "main", Out: &out, Err: io.Discard}
-	if failures, _ := runGolangciTargets(opts); len(failures) != 0 {
+	if failures := runGolangciTargets(opts).failures; len(failures) != 0 {
 		t.Fatalf("failures = %v, want none", failures)
 	}
 	want := "GOOS=windows GOWORK=off args=run --new-from-rev=main\n"

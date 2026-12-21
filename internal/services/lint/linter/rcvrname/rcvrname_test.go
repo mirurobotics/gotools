@@ -146,8 +146,9 @@ func TestCheck_NoMethods(t *testing.T) {
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "test.go", tc.src)
-	linttest.AssertCount(t, Check(fset, "test.go", file), tc.wantN, tc.wantMsg)
+	parsed := linttest.Parse(t, "test.go", tc.src)
+	diags := Check(parsed.Fset, "test.go", parsed.File)
+	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }
 
 func TestReceiverTypeName_Unnamed(t *testing.T) {

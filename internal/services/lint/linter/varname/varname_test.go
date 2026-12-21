@@ -8,14 +8,16 @@ import (
 
 func TestCheck_ShortDefineFlagged(t *testing.T) {
 	src := "package foo\n\nfunc run() {\n\tn := 1\n\t_ = n\n}\n"
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{4}, wantMsg("n"))
+	parsed := linttest.Parse(t, "foo.go", src)
+	diags := Check(parsed.Fset, "foo.go", parsed.File)
+	linttest.AssertLines(t, diags, []int{4}, wantMsg("n"))
 }
 
 func TestCheck_TwoCharNameFlagged(t *testing.T) {
 	src := "package foo\n\nfunc run() {\n\tdx := 1\n\t_ = dx\n}\n"
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{4}, wantMsg("dx"))
+	parsed := linttest.Parse(t, "foo.go", src)
+	diags := Check(parsed.Fset, "foo.go", parsed.File)
+	linttest.AssertLines(t, diags, []int{4}, wantMsg("dx"))
 }
 
 func TestCheck_ThreeCharNameAllowed(t *testing.T) {
@@ -302,8 +304,9 @@ func run() error {
 	return e2
 }
 `
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{5}, wantMsg("e2"))
+	parsed := linttest.Parse(t, "foo.go", src)
+	diags := Check(parsed.Fset, "foo.go", parsed.File)
+	linttest.AssertLines(t, diags, []int{5}, wantMsg("e2"))
 }
 
 func wantMsg(name string) string {
@@ -365,6 +368,6 @@ func run(pb *testing.Cover, pc *[]int, pd *other.PB) {}
 
 func assertFlagged(t *testing.T, filename, src string, wantLines ...int) {
 	t.Helper()
-	fset, file := linttest.Parse(t, filename, src)
-	linttest.AssertLines(t, Check(fset, filename, file), wantLines, "")
+	parsed := linttest.Parse(t, filename, src)
+	linttest.AssertLines(t, Check(parsed.Fset, filename, parsed.File), wantLines, "")
 }

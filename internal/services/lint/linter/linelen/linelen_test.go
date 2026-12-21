@@ -257,7 +257,7 @@ func TestCheck_ParameterlessFuncReturningStructExempt(t *testing.T) {
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "test.go", tc.src)
-	diags := Check(fset, "test.go", file, []byte(tc.src), 88, 8)
+	parsed := linttest.Parse(t, "test.go", tc.src)
+	diags := Check(parsed.Fset, "test.go", parsed.File, []byte(tc.src), 88, 8)
 	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }

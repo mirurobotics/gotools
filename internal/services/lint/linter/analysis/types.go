@@ -21,10 +21,16 @@ func BaseIdent(expr ast.Expr) *ast.Ident {
 	return nil
 }
 
-// QualifiedTypeName returns X for pkg.X or *pkg.X, or "" for other types.
-func QualifiedTypeName(expr ast.Expr, pkg string) (name string, isPtr bool) {
+type QualifiedType struct {
+	Name  string
+	IsPtr bool
+}
+
+// QualifiedTypeOf returns X and its pointer flag for pkg.X or *pkg.X, or a zero value.
+func QualifiedTypeOf(expr ast.Expr, pkg string) QualifiedType {
+	unqualified := QualifiedType{Name: "", IsPtr: false}
 	if pkg == "" {
-		return "", false
+		return unqualified
 	}
 	star, isPtr := expr.(*ast.StarExpr)
 	if isPtr {
@@ -32,11 +38,11 @@ func QualifiedTypeName(expr ast.Expr, pkg string) (name string, isPtr bool) {
 	}
 	sel, ok := expr.(*ast.SelectorExpr)
 	if !ok {
-		return "", false
+		return unqualified
 	}
 	pkgIdent, ok := sel.X.(*ast.Ident)
 	if !ok || pkgIdent.Name != pkg {
-		return "", false
+		return unqualified
 	}
-	return sel.Sel.Name, isPtr
+	return QualifiedType{Name: sel.Sel.Name, IsPtr: isPtr}
 }

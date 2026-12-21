@@ -55,20 +55,19 @@ func TestSummarizeOutcome(t *testing.T) {
 	tests := []struct {
 		name     string
 		doFix    bool
-		diags    int
-		fixed    int
+		summary  linter.Summary
 		wantCode int
 	}{
-		{"clean", false, 0, 0, 0},
-		{"violations", false, 3, 0, 1},
-		{"fixed", true, 0, 2, 0},
-		{"fixed with remaining", true, 1, 2, 1},
+		{"clean", false, linter.Summary{Diags: 0, FilesFixed: 0}, 0},
+		{"violations", false, linter.Summary{Diags: 3, FilesFixed: 0}, 1},
+		{"fixed", true, linter.Summary{Diags: 0, FilesFixed: 2}, 0},
+		{"fixed with remaining", true, linter.Summary{Diags: 1, FilesFixed: 2}, 1},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
-			code := SummarizeOutcome(&buf, tc.doFix, tc.diags, tc.fixed)
+			code := SummarizeOutcome(&buf, tc.doFix, tc.summary)
 			if code != tc.wantCode {
 				t.Errorf("exit code = %d, want %d", code, tc.wantCode)
 			}

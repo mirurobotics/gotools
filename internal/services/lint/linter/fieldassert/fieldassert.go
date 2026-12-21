@@ -95,7 +95,8 @@ func (c *checker) checkStmts(stmts []ast.Stmt) {
 	var groups []*fieldGroup
 	open := make(map[string]*fieldGroup)
 	for _, stmt := range stmts {
-		call, sel := c.fieldArg(stmt)
+		assertion := c.testifyCall(stmt)
+		sel := c.fieldArg(assertion)
 		if sel == nil {
 			c.closeUsed(open, stmt)
 			continue
@@ -111,7 +112,7 @@ func (c *checker) checkStmts(stmts []ast.Stmt) {
 			open[base] = group
 			groups = append(groups, group)
 		}
-		group.calls = append(group.calls, call)
+		group.calls = append(group.calls, assertion.call)
 		group.fields[sel.Sel.Name] = true
 	}
 	for _, group := range groups {
@@ -121,22 +122,18 @@ func (c *checker) checkStmts(stmts []ast.Stmt) {
 	}
 }
 
-func (c *checker) fieldArg(stmt ast.Stmt) (*ast.CallExpr, *ast.SelectorExpr) {
-	call, name, args := c.testifyCall(stmt)
-	if call == nil || !isEqualityFunc(name) || len(args) < 2 {
-		return nil, nil
+func (c *checker) fieldArg(assertion *assertCall) *ast.SelectorExpr {
+	if assertion == nil || !isEqualityFunc(assertion.name) || len(assertion.args) < 2 {
+		return nil
 	}
-	expected, actual := args[0], args[1]
+	expected, actual := assertion.args[0], assertion.args[1]
 	if sel := c.asField(actual); sel != nil {
-		return call, sel
+		return sel
 	}
 	if !c.isConstant(actual) {
-		return nil, nil
+		return nil
 	}
-	if sel := c.asField(expected); sel != nil {
-		return call, sel
-	}
-	return nil, nil
+	return c.asField(expected)
 }
 
 func (c *checker) asField(expr ast.Expr) *ast.SelectorExpr {

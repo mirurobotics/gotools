@@ -7,6 +7,12 @@ import (
 	"maps"
 )
 
+type assertCall struct {
+	call *ast.CallExpr
+	name string
+	args []ast.Expr
+}
+
 func (c *checker) closeUsed(open map[string]*fieldGroup, stmt ast.Stmt) {
 	used := c.usedKeys(stmt)
 	maps.DeleteFunc(open, func(_ string, group *fieldGroup) bool {
@@ -20,12 +26,12 @@ func (c *checker) closeUsed(open map[string]*fieldGroup, stmt ast.Stmt) {
 }
 
 func (c *checker) usedKeys(stmt ast.Stmt) map[any]bool {
-	call, _, args := c.testifyCall(stmt)
-	if call == nil {
+	assertion := c.testifyCall(stmt)
+	if assertion == nil {
 		return identSet(stmt)
 	}
 	used := make(map[any]bool)
-	for _, arg := range args {
+	for _, arg := range assertion.args {
 		ast.Inspect(arg, func(node ast.Node) bool {
 			if !mayChange(node) {
 				return true
@@ -37,29 +43,29 @@ func (c *checker) usedKeys(stmt ast.Stmt) map[any]bool {
 	return used
 }
 
-func (c *checker) testifyCall(stmt ast.Stmt) (*ast.CallExpr, string, []ast.Expr) {
+func (c *checker) testifyCall(stmt ast.Stmt) *assertCall {
 	exprStmt, ok := stmt.(*ast.ExprStmt)
 	if !ok {
-		return nil, "", nil
+		return nil
 	}
 	call, ok := exprStmt.X.(*ast.CallExpr)
 	if !ok {
-		return nil, "", nil
+		return nil
 	}
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok {
-		return nil, "", nil
+		return nil
 	}
 	recv, ok := sel.X.(*ast.Ident)
 	switch {
 	case !ok:
-		return nil, "", nil
+		return nil
 	case c.isAssertObject(recv):
-		return call, sel.Sel.Name, call.Args
+		return &assertCall{call: call, name: sel.Sel.Name, args: call.Args}
 	case c.isTestifyPkg(recv) && len(call.Args) > 0:
-		return call, sel.Sel.Name, call.Args[1:]
+		return &assertCall{call: call, name: sel.Sel.Name, args: call.Args[1:]}
 	}
-	return nil, "", nil
+	return nil
 }
 
 func (c *checker) isAssertObject(id *ast.Ident) bool {

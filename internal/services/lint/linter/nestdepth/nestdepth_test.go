@@ -313,7 +313,7 @@ func f() {
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "test.go", tc.src)
-	diags := Check(fset, "test.go", file, tc.maxDepth)
+	parsed := linttest.Parse(t, "test.go", tc.src)
+	diags := Check(parsed.Fset, "test.go", parsed.File, tc.maxDepth)
 	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }

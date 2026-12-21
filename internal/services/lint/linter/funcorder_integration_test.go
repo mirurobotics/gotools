@@ -14,8 +14,8 @@ func Run() { helper() }
 `
 
 func TestRun_Fix_FuncOrder(t *testing.T) {
-	diags, fixed, got := runFix(t, defaultCfg(), unorderedSrc)
-	assertFixed(t, diags, fixed, got, fixResult{diags: 0, fixed: 1, src: `package foo
+	got := runFix(t, defaultCfg(), unorderedSrc)
+	assertFixed(t, got, fixResult{diags: 0, fixed: 1, src: `package foo
 
 // Run starts the helper.
 func Run() { helper() }
@@ -25,21 +25,19 @@ func helper() {}
 }
 
 func TestRun_Fix_FuncOrderExcluded(t *testing.T) {
-	diags, fixed, got := runFix(t, cfgExcluding(RuleFuncOrder), unorderedSrc)
-	assertFixed(t, diags, fixed, got, fixResult{diags: 0, fixed: 0, src: unorderedSrc})
+	got := runFix(t, cfgExcluding(RuleFuncOrder), unorderedSrc)
+	assertFixed(t, got, fixResult{diags: 0, fixed: 0, src: unorderedSrc})
 }
 
 func TestAdoptFix_KeepsSourceWhenFixDoesNotParse(t *testing.T) {
-	src := []byte(unorderedSrc)
-	fset, file, err := reparse("foo.go", src)
+	input, err := reparse("foo.go", []byte(unorderedSrc))
 	if err != nil {
 		t.Fatal(err)
 	}
-	input := checkInput{fset, "foo.go", file, src}
-	got, gotFset, gotF, err := adoptOrderFix(input, []byte("func {"))
-	kept := string(got) == unorderedSrc && gotFset == fset && gotF == file
-	if err == nil || !kept {
-		t.Errorf("adoptOrderFix = %q, %v; want original and error", got, err)
+	got, err := adoptOrderFix(input, []byte("func {"))
+	sameAST := got.fset == input.fset && got.f == input.f
+	if err == nil || !sameAST || string(got.src) != unorderedSrc {
+		t.Errorf("adoptOrderFix = %q, %v; want original and error", got.src, err)
 	}
 	var buf strings.Builder
 	if count := warnFixSkipped(&buf, "foo.go", err); count != 1 {
@@ -57,12 +55,12 @@ func TestRun_Check_FuncOrder(t *testing.T) {
 	var out strings.Builder
 	cfg := defaultCfg()
 	cfg.Out = &out
-	diags, _, err := Run(dir, false, cfg)
+	got, err := Run(dir, false, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := `foo.go:3: "helper" should be below its last caller "Run"`
-	if diags != 1 || !strings.Contains(out.String(), want) {
-		t.Errorf("got %d diagnostics, want 1 with %q:\n%s", diags, want, out.String())
+	if got.Diags != 1 || !strings.Contains(out.String(), want) {
+		t.Errorf("got %d diagnostics, want 1 with %q:\n%s", got.Diags, want, &out)
 	}
 }

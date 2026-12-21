@@ -35,7 +35,7 @@ func TestBaseIdent(t *testing.T) {
 	}
 }
 
-func TestQualifiedTypeName(t *testing.T) {
+func TestQualifiedTypeOf(t *testing.T) {
 	tests := []struct {
 		expr     string
 		pkg      string
@@ -55,10 +55,11 @@ func TestQualifiedTypeName(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		name, isPtr := QualifiedTypeName(parsed, tc.pkg)
-		if name != tc.wantName || isPtr != tc.wantPtr {
-			t.Errorf("QualifiedTypeName(%s, %q) = (%q, %v), want (%q, %v)",
-				tc.expr, tc.pkg, name, isPtr, tc.wantName, tc.wantPtr)
+		got := QualifiedTypeOf(parsed, tc.pkg)
+		want := QualifiedType{Name: tc.wantName, IsPtr: tc.wantPtr}
+		if got != want {
+			t.Errorf("QualifiedTypeOf(%s, %q) = %+v, want %+v",
+				tc.expr, tc.pkg, got, want)
 		}
 	}
 }

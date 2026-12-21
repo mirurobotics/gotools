@@ -39,7 +39,7 @@ func (m *model) typeViolation(typeIdx int, uses map[int]use) string {
 	if !m.isNearUser(typeIdx, uses) {
 		return m.userMessage(typeIdx, uses[typeIdx])
 	}
-	if stray, ok := m.strayBlock(typeIdx); ok {
+	if stray := m.strayBlock(typeIdx); stray >= 0 {
 		return m.strayMessage(typeIdx, stray)
 	}
 	return ""
@@ -48,8 +48,9 @@ func (m *model) typeViolation(typeIdx int, uses map[int]use) string {
 func (m *model) isNearUser(typeIdx int, uses map[int]use) bool {
 	usage := uses[typeIdx]
 	isAbove := func(i int) bool {
-		owner, ok := m.plainOf(i)
-		return ok && uses[owner].at == usage.at && uses[owner].depth <= usage.depth
+		owner := m.plainOf(i)
+		ownerUse := uses[owner]
+		return owner >= 0 && ownerUse.at == usage.at && ownerUse.depth <= usage.depth
 	}
 	for i := typeIdx + 1; i < usage.at; i++ {
 		if !isAbove(i) {
@@ -62,7 +63,7 @@ func (m *model) isNearUser(typeIdx int, uses map[int]use) bool {
 func (m *model) userMessage(typeIdx int, usage use) string {
 	name := soloTypeSpec(m.decls[typeIdx]).Name.Name
 	user := m.declName(usage.user)
-	if owner, ok := m.plainOf(usage.user); ok {
+	if owner := m.plainOf(usage.user); owner >= 0 {
 		usage.at = m.plainHead(owner)[0]
 	}
 	if usage.at == usage.user {
@@ -85,15 +86,15 @@ func (m *model) userMessage(typeIdx int, usage use) string {
 	)
 }
 
-func (m *model) strayBlock(typeIdx int) (int, bool) {
+func (m *model) strayBlock(typeIdx int) int {
 	head := m.plainHead(typeIdx)
 	typePos := slices.Index(head, typeIdx)
 	for offset, i := range head {
 		if i != typeIdx+offset-typePos {
-			return i, true
+			return i
 		}
 	}
-	return 0, false
+	return -1
 }
 
 func (m *model) strayMessage(typeIdx, stray int) string {
@@ -158,7 +159,7 @@ func (m *model) firstUses(units [][]int, pos func(int) int) map[int]use {
 			return keyOf(a).compare(keyOf(b))
 		})
 		usage := use{user: first, at: keyOf(first).at, depth: 0}
-		if owner, ok := m.plainOf(first); ok {
+		if owner := m.plainOf(first); owner >= 0 {
 			usage.depth = 1 + useOf(owner).depth
 		}
 		uses[typeIdx] = usage
@@ -171,8 +172,8 @@ func (m *model) firstUses(units [][]int, pos func(int) int) map[int]use {
 }
 
 func (m *model) userKey(i int, start map[int]int, useOf func(int) use) emitKey {
-	owner, ok := m.plainOf(i)
-	if !ok {
+	owner := m.plainOf(i)
+	if owner < 0 {
 		return emitKey{at: start[i], unheaded: 1, depth: 0, owner: 0, slot: 0}
 	}
 	usage := useOf(owner)
@@ -192,17 +193,16 @@ func (m *model) plainHead(typeIdx int) []int {
 	return slices.Concat(above, []int{typeIdx}, carried)
 }
 
-func (m *model) inPlain(i int) bool {
-	_, ok := m.plainOf(i)
-	return ok
-}
+func (m *model) inPlain(i int) bool { return m.plainOf(i) >= 0 }
 
-func (m *model) plainOf(i int) (int, bool) {
+func (m *model) plainOf(i int) int {
 	if ownerIdx, ok := m.typeOwner[i]; ok {
 		i = ownerIdx
 	}
-	_, ok := m.plain[i]
-	return i, ok
+	if _, ok := m.plain[i]; !ok {
+		return -1
+	}
+	return i
 }
 
 func soloTypeSpec(decl ast.Decl) *ast.TypeSpec {

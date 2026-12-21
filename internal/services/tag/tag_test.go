@@ -86,8 +86,8 @@ func TestParseNum(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.input, func(t *testing.T) {
-			num, ok := ParseNum(tc.input)
-			if num != tc.wantN || ok != tc.wantOK {
+			num, err := ParseNum(tc.input)
+			if ok := err == nil; num != tc.wantN || ok != tc.wantOK {
 				t.Errorf(
 					"ParseNum(%q) = (%d, %v), want (%d, %v)",
 					tc.input, num, ok,

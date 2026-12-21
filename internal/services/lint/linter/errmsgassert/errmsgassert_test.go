@@ -247,8 +247,9 @@ func TestF(t *testing.T) {
 	).Error() //nolint:errmsgassert
 }
 `
-	fset, file := linttest.Parse(t, "foo_test.go", src)
-	linttest.AssertLines(t, Check(fset, "foo_test.go", file), []int{8}, "")
+	parsed := linttest.Parse(t, "foo_test.go", src)
+	diags := Check(parsed.Fset, "foo_test.go", parsed.File)
+	linttest.AssertLines(t, diags, []int{8}, "")
 }
 
 func TestCheck_AliasedTestingImportFlagged(t *testing.T) {
@@ -284,6 +285,7 @@ func TestB(t *testing.T) { _ = run().Error() }
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, tc.filename, tc.src)
-	linttest.AssertCount(t, Check(fset, tc.filename, file), tc.wantN, tc.wantMsg)
+	parsed := linttest.Parse(t, tc.filename, tc.src)
+	diags := Check(parsed.Fset, tc.filename, parsed.File)
+	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }

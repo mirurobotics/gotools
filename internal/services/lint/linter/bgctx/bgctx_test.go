@@ -161,8 +161,9 @@ func f() context.Context {
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, tc.filename, tc.src)
-	linttest.AssertCount(t, Check(fset, tc.filename, file), tc.wantN, tc.wantMsg)
+	parsed := linttest.Parse(t, tc.filename, tc.src)
+	diags := Check(parsed.Fset, tc.filename, parsed.File)
+	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }
 
 func TestIsBackgroundCall(t *testing.T) {

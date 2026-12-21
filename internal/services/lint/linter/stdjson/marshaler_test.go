@@ -91,6 +91,6 @@ func f(v any) ([]byte, error) {
 	return json.Marshal(v)
 }
 `
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{12}, "")
+	parsed := linttest.Parse(t, "foo.go", src)
+	linttest.AssertLines(t, Check(parsed.Fset, "foo.go", parsed.File), []int{12}, "")
 }

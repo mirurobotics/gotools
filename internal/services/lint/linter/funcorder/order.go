@@ -2,15 +2,20 @@ package funcorder
 
 import "slices"
 
-func (m *model) order() ([]int, map[int]bool) {
-	out, below := m.arrange(false)
-	if m.keepsInitOrder(out) {
-		return out, below
+type arrangement struct {
+	decls []int
+	below map[int]bool
+}
+
+func (m *model) order() arrangement {
+	arranged := m.arrange(false)
+	if m.keepsInitOrder(arranged.decls) {
+		return arranged
 	}
 	return m.arrange(true)
 }
 
-func (m *model) arrange(settled bool) ([]int, map[int]bool) {
+func (m *model) arrange(settled bool) arrangement {
 	units := m.units(settled)
 	lay := &layout{
 		m:      m,
@@ -30,7 +35,10 @@ func (m *model) arrange(settled bool) ([]int, map[int]bool) {
 	}
 	walk(keys, lay.unitReady, lay.unitNext, lay.emitUnit)
 	lay.tuckTypes()
-	return m.placeTypes(units, slices.Concat(lay.trees...)), lay.below
+	return arrangement{
+		decls: m.placeTypes(units, slices.Concat(lay.trees...)),
+		below: lay.below,
+	}
 }
 
 func (m *model) units(settled bool) [][]int {
@@ -154,7 +162,8 @@ func walk(
 ) {
 	wlk := &walker{left: slices.Clone(items), stack: nil, ready: ready, next: next}
 	for len(wlk.left) > 0 {
-		i, below := wlk.pick()
+		i := wlk.pick()
+		below := len(wlk.stack) > 0
 		picked := func(idx int) bool { return idx == i }
 		wlk.left = slices.DeleteFunc(wlk.left, picked)
 		wlk.stack = append(wlk.stack, i)
@@ -168,15 +177,15 @@ type walker struct {
 	next        func(int) []int
 }
 
-func (w *walker) pick() (int, bool) {
+func (w *walker) pick() int {
 	for len(w.stack) > 0 {
 		next := w.next(w.stack[len(w.stack)-1])
 		if key := slices.IndexFunc(next, w.pending); key >= 0 {
-			return next[key], true
+			return next[key]
 		}
 		w.stack = w.stack[:len(w.stack)-1]
 	}
-	return w.left[max(slices.IndexFunc(w.left, w.ready), 0)], false
+	return w.left[max(slices.IndexFunc(w.left, w.ready), 0)]
 }
 
 func (w *walker) pending(i int) bool { return slices.Contains(w.left, i) && w.ready(i) }

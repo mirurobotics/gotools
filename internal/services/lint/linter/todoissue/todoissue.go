@@ -75,8 +75,8 @@ func isTODO(text string) bool {
 func groupLines(fset *token.FileSet, group *ast.CommentGroup) []line {
 	var lines []line
 	for _, comment := range group.List {
-		text, ok := checkedText(comment.Text)
-		if !ok {
+		text := checkedText(comment.Text)
+		if text == "" {
 			continue
 		}
 		start := fset.Position(comment.Pos()).Line
@@ -87,28 +87,30 @@ func groupLines(fset *token.FileSet, group *ast.CommentGroup) []line {
 	return lines
 }
 
-func checkedText(text string) (string, bool) {
+func checkedText(text string) string {
 	if !analysis.IsDirective(text) {
-		return text, true
+		return text
 	}
-	note, ok := directiveNote(strings.TrimSpace(strings.TrimPrefix(text, "//")))
-	return "//" + note, ok
+	return directiveNote(strings.TrimSpace(strings.TrimPrefix(text, "//")))
 }
 
-func directiveNote(body string) (string, bool) {
+func directiveNote(body string) string {
 	switch {
 	case strings.HasPrefix(body, "nolint"):
-		_, note, ok := strings.Cut(body, " //")
-		return note, ok
+		if _, note, ok := strings.Cut(body, " //"); ok {
+			return "//" + note
+		}
 	case strings.HasPrefix(body, "#nosec"):
-		_, note, ok := strings.Cut(body, " -- ")
-		return note, ok
+		if _, note, ok := strings.Cut(body, " -- "); ok {
+			return "//" + note
+		}
 	case strings.HasPrefix(body, "lint:ignore "),
 		strings.HasPrefix(body, "lint:file-ignore "):
-		fields := strings.Fields(body)
-		return strings.Join(fields[min(2, len(fields)):], " "), len(fields) > 2
+		if fields := strings.Fields(body); len(fields) > 2 {
+			return "//" + strings.Join(fields[2:], " ")
+		}
 	}
-	return "", false
+	return ""
 }
 
 func stripMarkers(text string) string {

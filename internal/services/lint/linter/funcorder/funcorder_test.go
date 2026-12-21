@@ -388,12 +388,12 @@ func TestCheck_ParenReceiver(t *testing.T) {
 
 func assertMessages(t *testing.T, src string, want ...string) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "a.go", src)
-	diags := Check(fset, "a.go", file)
+	parsed := linttest.Parse(t, "a.go", src)
+	diags := Check(parsed.Fset, "a.go", parsed.File)
 	if got, exp := messages(diags), strings.Join(want, "\n"); got != exp {
 		t.Errorf("messages:\n%s\nwant:\n%s", got, exp)
 	}
-	fixed := Fix(fset, file, []byte(src))
+	fixed := Fix(parsed.Fset, parsed.File, []byte(src))
 	if (fixed == nil) != (len(diags) == 0) {
 		t.Errorf("Fix changed = %v, Check found %d", fixed != nil, len(diags))
 	}
@@ -412,11 +412,11 @@ func messages(diags []analysis.Diagnostic) string {
 
 func assertStable(t *testing.T, fixed string) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "a.go", fixed)
-	if diags := Check(fset, "a.go", file); len(diags) != 0 {
+	parsed := linttest.Parse(t, "a.go", fixed)
+	if diags := Check(parsed.Fset, "a.go", parsed.File); len(diags) != 0 {
 		t.Errorf("fixed source still has diagnostics: %v", diags)
 	}
-	if again := Fix(fset, file, []byte(fixed)); again != nil {
+	if again := Fix(parsed.Fset, parsed.File, []byte(fixed)); again != nil {
 		t.Errorf("Fix is not idempotent:\n%s", again)
 	}
 }

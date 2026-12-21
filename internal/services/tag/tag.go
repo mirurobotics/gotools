@@ -165,25 +165,25 @@ func SplitVersionParts(version string) []string {
 }
 
 func comparePart(a, b string) int {
-	aNum, aOK := ParseNum(a)
-	bNum, bOK := ParseNum(b)
-	if aOK && bOK {
+	aNum, aErr := ParseNum(a)
+	bNum, bErr := ParseNum(b)
+	if aErr == nil && bErr == nil {
 		return cmp.Compare(aNum, bNum)
 	}
 	return strings.Compare(a, b)
 }
 
 // ParseNum returns the integer value of text if it is all digits.
-func ParseNum(text string) (int, bool) {
+func ParseNum(text string) (int, error) {
+	if len(text) == 0 {
+		return 0, fmt.Errorf("not a number: %q", text)
+	}
 	num := 0
 	for _, char := range text {
 		if char < '0' || char > '9' {
-			return 0, false
+			return 0, fmt.Errorf("not a number: %q", text)
 		}
 		num = num*10 + int(char-'0')
 	}
-	if len(text) == 0 {
-		return 0, false
-	}
-	return num, true
+	return num, nil
 }
