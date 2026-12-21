@@ -96,11 +96,7 @@ func tryInline(
 	}
 }
 
-func inlineableStmt(
-	fset *token.FileSet,
-	file *ast.File,
-	body *ast.BlockStmt,
-) ast.Stmt {
+func inlineableStmt(fset *token.FileSet, file *ast.File, body *ast.BlockStmt) ast.Stmt {
 	if body == nil || len(body.List) != 1 {
 		return nil
 	}
