@@ -38,8 +38,8 @@ func Check(
 			return true
 		}
 		diags = append(diags, analysis.Diagnostic{
-			File:    filename,
-			Line:    pos.Line,
+			File: filename,
+			Line: pos.Line,
 			Message: fmt.Sprintf(
 				"%s is %d lines (limit %d)",
 				labeled.label,
