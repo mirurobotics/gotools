@@ -10,11 +10,17 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-const FileName = ".miru.yml"
+const (
+	FileName       = "gotools.yaml"
+	legacyFileName = ".miru.yml"
+)
 
 type Config map[string]map[string]string
 
 func Load(dir string) (Config, error) {
+	if err := rejectLegacyFile(dir); err != nil {
+		return nil, err
+	}
 	path := filepath.Join(dir, FileName)
 	//nolint:gosec // G304: trusted file path
 	data, err := os.ReadFile(path)
@@ -35,6 +41,18 @@ func Load(dir string) (Config, error) {
 		}
 	}
 	return cfg, nil
+}
+
+func rejectLegacyFile(dir string) error {
+	path := filepath.Join(dir, legacyFileName)
+	_, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("stat %s: %w", path, err)
+	}
+	return fmt.Errorf("%s is no longer read: rename it to %s", path, FileName)
 }
 
 func toSection(
