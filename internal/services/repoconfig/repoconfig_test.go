@@ -35,6 +35,17 @@ func TestLoad(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "unstatable legacy file",
+			setup: func(t *testing.T, dir string) {
+				t.Helper()
+				path := filepath.Join(dir, legacyFileName)
+				if err := os.Symlink(legacyFileName, path); err != nil {
+					t.Fatal(err)
+				}
+			},
+			wantErr: true,
+		},
+		{
 			name: "sections keyed by command path",
 			setup: writeConfig(
 				"lint:\n  fix: false\n  max-line-width: 100\n" +
