@@ -17,15 +17,15 @@ func TestGetThreshold(t *testing.T) {
 		name    string
 		content string
 		exists  bool
-		defVal  float64
-		want    float64
+		want    Threshold
+		wantErr bool
 	}{
-		{"valid", "95.5\n", true, 80.0, 95.5},
-		{"zero", "0\n", true, 80.0, 0.0},
-		{"missing file", "", false, 80.0, 80.0},
-		{"empty file", "", true, 80.0, 80.0},
-		{"malformed", "abc\n", true, 80.0, 80.0},
-		{"hundred", "100.0\n", true, 80.0, 100.0},
+		{"valid", "95.5\n", true, Threshold{Percent: 95.5, Explicit: true}, false},
+		{"zero", "0\n", true, Threshold{Percent: 0.0, Explicit: true}, false},
+		{"missing file", "", false, Threshold{Percent: 80.0, Explicit: false}, false},
+		{"empty file", "", true, Threshold{Percent: 0, Explicit: false}, true},
+		{"malformed", "8O.5\n", true, Threshold{Percent: 0, Explicit: false}, true},
+		{"hundred", "100.0\n", true, Threshold{Percent: 100.0, Explicit: true}, false},
 	}
 
 	for _, tc := range tests {
@@ -40,9 +40,12 @@ func TestGetThreshold(t *testing.T) {
 				_ = os.WriteFile(covFile, []byte(tc.content), 0o644)
 			}
 
-			got := GetThreshold(pkgDir, tc.defVal)
+			got, err := GetThreshold(pkgDir, 80.0)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("GetThreshold() error = %v, wantErr %v", err, tc.wantErr)
+			}
 			if got != tc.want {
-				t.Errorf("GetThreshold() = %v, want %v", got, tc.want)
+				t.Errorf("GetThreshold() = %+v, want %+v", got, tc.want)
 			}
 		})
 	}

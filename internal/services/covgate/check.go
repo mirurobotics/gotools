@@ -25,7 +25,16 @@ type checkPackageCtx struct {
 
 func (r *runner) checkPackage(pkg string, ctx checkPackageCtx) checkResult {
 	relPkg := gocover.RelPkg(pkg, ctx.module)
-	required := packageThreshold(relPkg, ctx.threshold)
+	required, err := gocover.GetThreshold("./"+relPkg, ctx.threshold)
+	if err != nil {
+		return thresholdFailedResult(relPkg, err)
+	}
+	return r.checkCoverage(pkg, relPkg, required, ctx)
+}
+
+func (r *runner) checkCoverage(
+	pkg, relPkg string, required gocover.Threshold, ctx checkPackageCtx,
+) checkResult {
 	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
 
 	start := time.Now()
@@ -40,14 +49,14 @@ func (r *runner) checkPackage(pkg string, ctx checkPackageCtx) checkResult {
 	row := func(status, suffix string) string {
 		return fmt.Sprintf(
 			"%-7s  %7.1f%%  %7.1f%%  %8s  %s%s\n",
-			status, coverage, required.percent, fmtDuration(elapsed), relPkg, suffix,
+			status, coverage, required.Percent, fmtDuration(elapsed), relPkg, suffix,
 		)
 	}
-	if coverage < required.percent {
+	if coverage < required.Percent {
 		return checkResult{row("FAIL", ""), false, elapsed}
 	}
-	if ctx.tightnessEnabled && required.explicit && coverage > 0 {
-		if gap := coverage - required.percent; gap > ctx.tightnessTolerance {
+	if ctx.tightnessEnabled && required.Explicit && coverage > 0 {
+		if gap := coverage - required.Percent; gap > ctx.tightnessTolerance {
 			suffix := fmt.Sprintf(
 				" (required lags actual by %.1fpp; update .covgate to >= %.1f)",
 				gap, coverage-ctx.tightnessTolerance,
@@ -77,16 +86,12 @@ func (r *runner) checkTestOnly(pkg string, ctx checkPackageCtx) checkResult {
 	return checkResult{b.String(), true, elapsed}
 }
 
-type requiredCoverage struct {
-	percent  float64
-	explicit bool
-}
-
-func packageThreshold(relPkg string, def float64) requiredCoverage {
-	if found, err := gocover.LookupThreshold("./" + relPkg); err == nil {
-		return requiredCoverage{percent: found, explicit: true}
-	}
-	return requiredCoverage{percent: def, explicit: false}
+func thresholdFailedResult(relPkg string, err error) checkResult {
+	row := fmt.Sprintf(
+		"%-7s  %8s  %8s  %8s  %s (%v)\n",
+		"FAIL", "---", "---", "---", relPkg, err,
+	)
+	return checkResult{row, false, 0}
 }
 
 func testsFailedResult(

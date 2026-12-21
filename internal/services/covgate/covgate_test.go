@@ -78,6 +78,28 @@ func TestCheckPackage_Fail_TestError(t *testing.T) {
 	}
 }
 
+func TestCheckPackage_Fail_MalformedCovgate(t *testing.T) {
+	dir := testutil.MakePkgDir(t, pkgRel)
+	testutil.WriteCovgateFile(t, dir, "8O.5\n")
+
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{
+		measure: func(string, []string) (gocover.Measurement, error) {
+			t.Error("measure must not run with a malformed .covgate")
+			return gocover.Measurement{Coverage: 0, Output: nil}, nil
+		},
+	}
+
+	//nolint:exhaustruct // test uses partial initialization
+	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, threshold: 80.0})
+	if res.passed {
+		t.Error("expected fail")
+	}
+	if !strings.Contains(res.output, "8O.5") {
+		t.Errorf("output missing malformed threshold: %s", res.output)
+	}
+}
+
 func TestCheckPackage_DefaultThreshold(t *testing.T) {
 	testutil.MakePkgDir(t, pkgRel)
 
