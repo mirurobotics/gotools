@@ -110,12 +110,12 @@ func BuildSingleRuleExclusions(name string) map[linter.Rule]bool {
 }
 
 // SummarizeOutcome prints a summary and returns the exit code.
-func SummarizeOutcome(out io.Writer, doFix bool, diags, fixed int) int {
-	if doFix && fixed > 0 {
-		_, _ = fmt.Fprintf(out, "\n%d file(s) fixed.\n", fixed)
+func SummarizeOutcome(out io.Writer, doFix bool, summary linter.Summary) int {
+	if doFix && summary.FilesFixed > 0 {
+		_, _ = fmt.Fprintf(out, "\n%d file(s) fixed.\n", summary.FilesFixed)
 	}
-	if diags > 0 {
-		_, _ = fmt.Fprintf(out, "\n%d violation(s) found.\n", diags)
+	if summary.Diags > 0 {
+		_, _ = fmt.Fprintf(out, "\n%d violation(s) found.\n", summary.Diags)
 		return 1
 	}
 	return 0

@@ -26,9 +26,7 @@ func NewCheckCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			exitCode := lint.SummarizeOutcome(
-				os.Stdout, opts.DoFix, summary.Diags, summary.FilesFixed,
-			)
+			exitCode := lint.SummarizeOutcome(os.Stdout, opts.DoFix, summary)
 			if exitCode != 0 {
 				return errors.New("check failed")
 			}
