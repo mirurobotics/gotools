@@ -242,8 +242,9 @@ func f() (int, bool) { return 0, false }
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, tc.filename, tc.src)
-	linttest.AssertCount(t, Check(fset, tc.filename, file), tc.wantN, tc.wantMsg)
+	parsed := linttest.Parse(t, tc.filename, tc.src)
+	diags := Check(parsed.Fset, tc.filename, parsed.File)
+	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }
 
 func TestCheck_NolintOnLaterSignatureLineDoesNotExempt(t *testing.T) {
@@ -256,8 +257,8 @@ func f(
 }
 `
 	want := "function f returns (int, bool)" + wantSuffix
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{3}, want)
+	parsed := linttest.Parse(t, "foo.go", src)
+	linttest.AssertLines(t, Check(parsed.Fset, "foo.go", parsed.File), []int{3}, want)
 }
 
 func TestCheck_MultipleFunctionsReportFuncLines(t *testing.T) {
@@ -269,6 +270,6 @@ func g() (int, error) { return 0, nil }
 
 func h() (string, bool) { return "", false }
 `
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{3, 7}, "")
+	parsed := linttest.Parse(t, "foo.go", src)
+	linttest.AssertLines(t, Check(parsed.Fset, "foo.go", parsed.File), []int{3, 7}, "")
 }

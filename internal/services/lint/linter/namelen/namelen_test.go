@@ -90,8 +90,8 @@ func run() {
 	%s := 1 //nolint:namelen // generated name
 }
 `, over)
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), nil, "")
+	parsed := linttest.Parse(t, "foo.go", src)
+	linttest.AssertLines(t, Check(parsed.Fset, "foo.go", parsed.File), nil, "")
 }
 
 func TestCheck_NolintOtherRuleDoesNotExempt(t *testing.T) {
@@ -197,8 +197,8 @@ func boundaryNames(prefix string, limit int) (fits, over string) {
 
 func assertReported(t *testing.T, src string, line int, msg string) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "foo.go", src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), []int{line}, msg)
+	parsed := linttest.Parse(t, "foo.go", src)
+	linttest.AssertLines(t, Check(parsed.Fset, "foo.go", parsed.File), []int{line}, msg)
 }
 
 func wantMsg(name string, limit int) string {

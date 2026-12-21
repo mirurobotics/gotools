@@ -10,15 +10,20 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/analysis"
 )
 
+type ParsedFile struct {
+	Fset *token.FileSet
+	File *ast.File
+}
+
 // Parse parses src as filename with comments, failing the test on error.
-func Parse(t *testing.T, filename, src string) (*token.FileSet, *ast.File) {
+func Parse(t *testing.T, filename, src string) ParsedFile {
 	t.Helper()
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	return fset, file
+	return ParsedFile{Fset: fset, File: file}
 }
 
 // AssertCount checks the diagnostic count and, when wantMsg is set, the first message.

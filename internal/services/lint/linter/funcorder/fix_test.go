@@ -193,8 +193,8 @@ func TestFix_NoTrailingNewline(t *testing.T) {
 
 func assertFix(t *testing.T, src, want string) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "a.go", src)
-	got := string(Fix(fset, file, []byte(src)))
+	parsed := linttest.Parse(t, "a.go", src)
+	got := string(Fix(parsed.Fset, parsed.File, []byte(src)))
 	if got != want {
 		t.Fatalf("Fix:\n%s\nwant:\n%s", got, want)
 	}
@@ -203,8 +203,8 @@ func assertFix(t *testing.T, src, want string) {
 
 func TestFix_AlreadyOrdered(t *testing.T) {
 	src := "package p\n\nfunc A() { b() }\n\nfunc b() {}\n"
-	fset, file := linttest.Parse(t, "a.go", src)
-	if got := Fix(fset, file, nil); got != nil {
+	parsed := linttest.Parse(t, "a.go", src)
+	if got := Fix(parsed.Fset, parsed.File, nil); got != nil {
 		t.Errorf("Fix = %q, want nil", got)
 	}
 }

@@ -150,6 +150,7 @@ func f(
 
 func runCheckCase(t *testing.T, tc checkCase) {
 	t.Helper()
-	fset, file := linttest.Parse(t, "foo.go", tc.src)
-	linttest.AssertLines(t, Check(fset, "foo.go", file), tc.wantLines, message)
+	parsed := linttest.Parse(t, "foo.go", tc.src)
+	diags := Check(parsed.Fset, "foo.go", parsed.File)
+	linttest.AssertLines(t, diags, tc.wantLines, message)
 }

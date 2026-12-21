@@ -314,7 +314,7 @@ func runCheckCase(t *testing.T, tc checkCase) {
 	if filename == "" {
 		filename = "test.go"
 	}
-	fset, file := linttest.Parse(t, filename, tc.src)
-	diags := Check(fset, filename, file, []byte(tc.src), tc.maxLen)
+	parsed := linttest.Parse(t, filename, tc.src)
+	diags := Check(parsed.Fset, filename, parsed.File, []byte(tc.src), tc.maxLen)
 	linttest.AssertCount(t, diags, tc.wantN, tc.wantMsg)
 }
