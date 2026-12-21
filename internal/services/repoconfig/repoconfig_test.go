@@ -21,6 +21,20 @@ func TestLoad(t *testing.T) {
 			want:  Config{},
 		},
 		{
+			name:    "legacy file",
+			setup:   writeFile(legacyFileName, "lint:\n  fix: false\n"),
+			wantErr: true,
+		},
+		{
+			name: "legacy file beside config",
+			setup: func(t *testing.T, dir string) {
+				t.Helper()
+				writeConfig("lint:\n  fix: false\n")(t, dir)
+				writeFile(legacyFileName, "lint:\n  fix: false\n")(t, dir)
+			},
+			wantErr: true,
+		},
+		{
 			name: "sections keyed by command path",
 			setup: writeConfig(
 				"lint:\n  fix: false\n  max-line-width: 100\n" +
@@ -80,9 +94,13 @@ func TestLoad(t *testing.T) {
 }
 
 func writeConfig(content string) func(t *testing.T, dir string) {
+	return writeFile(FileName, content)
+}
+
+func writeFile(name, content string) func(t *testing.T, dir string) {
 	return func(t *testing.T, dir string) {
 		t.Helper()
-		path := filepath.Join(dir, FileName)
+		path := filepath.Join(dir, name)
 		//nolint:gosec // G306: test file
 		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
