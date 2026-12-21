@@ -27,8 +27,8 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 			Line: pos.Line,
 			Message: fmt.Sprintf(
 				"function %s returns %s; return one value, plus an error when"+
-					" it can fail: a named type for several values, a"+
-					" not-found error for a miss",
+					" it can fail or an ok bool for a lookup: a named type for"+
+					" several values",
 				funcDecl.Name.Name, formatResults(funcDecl.Type.Results)),
 		})
 	}
@@ -40,7 +40,8 @@ func hasOneValue(results *ast.FieldList) bool {
 	case 0, 1:
 		return true
 	case 2:
-		return isError(results.List[len(results.List)-1].Type)
+		last := results.List[len(results.List)-1].Type
+		return isError(last) || isBool(last)
 	}
 	return false
 }
@@ -51,6 +52,11 @@ func isError(expr ast.Expr) bool {
 		return false
 	}
 	return ident.Name == "error" || strings.HasSuffix(ident.Name, "Error")
+}
+
+func isBool(expr ast.Expr) bool {
+	ident, ok := expr.(*ast.Ident)
+	return ok && ident.Name == "bool"
 }
 
 func formatResults(results *ast.FieldList) string {

@@ -6,8 +6,8 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/linttest"
 )
 
-const wantSuffix = "; return one value, plus an error when it can fail:" +
-	" a named type for several values, a not-found error for a miss"
+const wantSuffix = "; return one value, plus an error when it can fail or an ok" +
+	" bool for a lookup: a named type for several values"
 
 type checkCase struct {
 	filename string
@@ -56,15 +56,31 @@ func f() (n int, err error) { return 0, nil }
 	})
 }
 
-func TestCheck_ValueAndBoolFlagged(t *testing.T) {
+func TestCheck_ValueAndBoolNotFlagged(t *testing.T) {
 	runCheckCase(t, checkCase{
 		filename: "foo.go",
 		src: `package foo
 
-func f() (int, bool) { return 0, false }
+type S struct{}
+
+func (s S) Get() (int, bool) { return 0, false }
+
+func f() (v int, ok bool) { return 0, false }
+`,
+		wantN:   0,
+		wantMsg: "",
+	})
+}
+
+func TestCheck_ValueAndStringFlagged(t *testing.T) {
+	runCheckCase(t, checkCase{
+		filename: "foo.go",
+		src: `package foo
+
+func f() (int, string) { return 0, "" }
 `,
 		wantN:   1,
-		wantMsg: "function f returns (int, bool)" + wantSuffix,
+		wantMsg: "function f returns (int, string)" + wantSuffix,
 	})
 }
 
@@ -163,10 +179,10 @@ func TestCheck_MethodFlagged(t *testing.T) {
 
 type S struct{}
 
-func (s S) Get() (int, bool) { return 0, false }
+func (s S) Get() (int, string) { return 0, "" }
 `,
 		wantN:   1,
-		wantMsg: "function Get returns (int, bool)" + wantSuffix,
+		wantMsg: "function Get returns (int, string)" + wantSuffix,
 	})
 }
 
@@ -175,10 +191,10 @@ func TestCheck_TestFileFlagged(t *testing.T) {
 		filename: "foo_test.go",
 		src: `package foo
 
-func helper() (int, bool) { return 0, false }
+func helper() (int, string) { return 0, "" }
 `,
 		wantN:   1,
-		wantMsg: "function helper returns (int, bool)" + wantSuffix,
+		wantMsg: "function helper returns (int, string)" + wantSuffix,
 	})
 }
 
@@ -187,13 +203,13 @@ func TestCheck_NonDeclarationsNotFlagged(t *testing.T) {
 		filename: "foo.go",
 		src: `package foo
 
-type lookup func() (int, bool)
+type lookup func() (int, string)
 
 type getter interface {
-	Get() (int, bool)
+	Get() (int, string)
 }
 
-var find = func() (int, bool) { return 0, false }
+var find = func() (int, string) { return 0, "" }
 `,
 		wantN:   0,
 		wantMsg: "",
@@ -206,7 +222,7 @@ func TestCheck_NolintOnLineAboveFunc(t *testing.T) {
 		src: `package foo
 
 //nolint:retvals
-func f() (int, bool) { return 0, false }
+func f() (int, string) { return 0, "" }
 `,
 		wantN:   0,
 		wantMsg: "",
@@ -218,8 +234,8 @@ func TestCheck_NolintOnFuncLine(t *testing.T) {
 		filename: "foo.go",
 		src: `package foo
 
-func f() (int, bool) { //nolint:retvals
-	return 0, false
+func f() (int, string) { //nolint:retvals
+	return 0, ""
 }
 `,
 		wantN:   0,
@@ -233,10 +249,10 @@ func TestCheck_NolintOtherRuleDoesNotExempt(t *testing.T) {
 		src: `package foo
 
 //nolint:paramcount
-func f() (int, bool) { return 0, false }
+func f() (int, string) { return 0, "" }
 `,
 		wantN:   1,
-		wantMsg: "function f returns (int, bool)" + wantSuffix,
+		wantMsg: "function f returns (int, string)" + wantSuffix,
 	})
 }
 
@@ -252,11 +268,11 @@ func TestCheck_NolintOnLaterSignatureLineDoesNotExempt(t *testing.T) {
 
 func f(
 	a int,
-) (int, bool) { //nolint:retvals
-	return a, false
+) (int, string) { //nolint:retvals
+	return a, ""
 }
 `
-	want := "function f returns (int, bool)" + wantSuffix
+	want := "function f returns (int, string)" + wantSuffix
 	parsed := linttest.Parse(t, "foo.go", src)
 	linttest.AssertLines(t, Check(parsed.Fset, "foo.go", parsed.File), []int{3}, want)
 }
@@ -264,11 +280,11 @@ func f(
 func TestCheck_MultipleFunctionsReportFuncLines(t *testing.T) {
 	src := `package foo
 
-func f() (int, bool) { return 0, false }
+func f() (int, string) { return 0, "" }
 
 func g() (int, error) { return 0, nil }
 
-func h() (string, bool) { return "", false }
+func h() (string, int) { return "", 0 }
 `
 	parsed := linttest.Parse(t, "foo.go", src)
 	linttest.AssertLines(t, Check(parsed.Fset, "foo.go", parsed.File), []int{3, 7}, "")
