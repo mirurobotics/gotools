@@ -74,7 +74,7 @@ type Threshold struct {
 	Explicit bool
 }
 
-// GetThreshold reads the .covgate threshold, falling back to the default.
+// GetThreshold reads the .covgate threshold, or the default when the file is missing.
 func GetThreshold(pkgDir string, defaultThreshold float64) (Threshold, error) {
 	percent, err := LookupThreshold(pkgDir)
 	if errors.Is(err, fs.ErrNotExist) {
