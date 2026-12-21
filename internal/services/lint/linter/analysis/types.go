@@ -26,8 +26,8 @@ type QualifiedType struct {
 	IsPtr bool
 }
 
-// QualifiedTypeName returns X for pkg.X or *pkg.X, or "" for other types.
-func QualifiedTypeName(expr ast.Expr, pkg string) QualifiedType {
+// QualifiedTypeOf returns X and its pointer flag for pkg.X or *pkg.X, or a zero value.
+func QualifiedTypeOf(expr ast.Expr, pkg string) QualifiedType {
 	unqualified := QualifiedType{Name: "", IsPtr: false}
 	if pkg == "" {
 		return unqualified

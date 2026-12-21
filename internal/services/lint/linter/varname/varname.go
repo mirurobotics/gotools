@@ -57,20 +57,20 @@ func (c *checker) isTestingParam(expr ast.Expr) bool {
 	if analysis.IsTestingType(expr, c.testing) || analysis.IsTestingIface(expr) {
 		return true
 	}
-	typ := analysis.QualifiedTypeName(expr, c.testing)
+	typ := analysis.QualifiedTypeOf(expr, c.testing)
 	return typ.IsPtr && typ.Name == "PB"
 }
 
 func (c *checker) hasConventionalName(name analysis.DeclaredName) bool {
 	switch name.Ident.Name {
 	case "c":
-		typ := analysis.QualifiedTypeName(name.Type, c.gin)
+		typ := analysis.QualifiedTypeOf(name.Type, c.gin)
 		return typ.IsPtr && typ.Name == "Context"
 	case "w":
-		typ := analysis.QualifiedTypeName(name.Type, c.http)
+		typ := analysis.QualifiedTypeOf(name.Type, c.http)
 		return !typ.IsPtr && typ.Name == "ResponseWriter"
 	case "r":
-		typ := analysis.QualifiedTypeName(name.Type, c.http)
+		typ := analysis.QualifiedTypeOf(name.Type, c.http)
 		return typ.IsPtr && typ.Name == "Request"
 	}
 	return false

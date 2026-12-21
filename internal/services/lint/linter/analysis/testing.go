@@ -86,13 +86,13 @@ func IsTestingType(expr ast.Expr, testingPkg string) bool {
 	if IsTestingHandle(expr, testingPkg) {
 		return true
 	}
-	typ := QualifiedTypeName(expr, testingPkg)
+	typ := QualifiedTypeOf(expr, testingPkg)
 	return typ.IsPtr && typ.Name == "M"
 }
 
 // IsTestingHandle reports whether expr is *testing.T, B or F, or testing.TB.
 func IsTestingHandle(expr ast.Expr, testingPkg string) bool {
-	typ := QualifiedTypeName(expr, testingPkg)
+	typ := QualifiedTypeOf(expr, testingPkg)
 	switch typ.Name {
 	case "T", "B", "F":
 		return typ.IsPtr
