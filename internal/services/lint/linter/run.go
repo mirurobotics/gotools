@@ -2,7 +2,6 @@ package linter
 
 import (
 	"fmt"
-	"go/ast"
 	"go/parser"
 	"go/token"
 	"io"
@@ -14,8 +13,13 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/imports"
 )
 
-// Run processes all Go files under path. Returns (diagnosticCount, filesFixed, error).
-func Run(path string, doFix bool, cfg Config) (int, int, error) {
+type Summary struct {
+	Diags      int
+	FilesFixed int
+}
+
+// Run processes all Go files under path, counting diagnostics and files fixed.
+func Run(path string, doFix bool, cfg Config) (Summary, error) {
 	if cfg.Out == nil {
 		cfg.Out = os.Stdout
 	}
@@ -25,25 +29,23 @@ func Run(path string, doFix bool, cfg Config) (int, int, error) {
 
 	files, err := FindGoFiles(path)
 	if err != nil {
-		return 0, 0, err
+		return Summary{}, err
 	}
 
-	totalDiags := 0
-	filesFixed := 0
-
+	var summary Summary
 	for _, filePath := range files {
-		diags, fixed, err := ProcessFile(filePath, doFix, cfg)
+		result, err := ProcessFile(filePath, doFix, cfg)
 		if err != nil {
 			_, _ = fmt.Fprintf(cfg.Err, "warning: %s: %v\n", filePath, err)
 			continue
 		}
-		totalDiags += diags
-		if fixed {
-			filesFixed++
+		summary.Diags += result.Diags
+		if result.Fixed {
+			summary.FilesFixed++
 		}
 	}
 
-	return totalDiags, filesFixed, nil
+	return summary, nil
 }
 
 // FindGoFiles returns .go files under root, skipping hidden, vendor, testdata, codegen.
@@ -75,84 +77,83 @@ func skipDir(name string) bool {
 	return strings.HasPrefix(name, ".")
 }
 
+type FileResult struct {
+	Diags int
+	Fixed bool
+}
+
 // ProcessFile lints or fixes a single file.
-func ProcessFile(path string, doFix bool, cfg Config) (int, bool, error) {
+func ProcessFile(path string, doFix bool, cfg Config) (FileResult, error) {
 	info, err := os.Stat(path)
 	if err != nil {
-		return 0, false, err
+		return FileResult{}, err
 	}
 	// #nosec G304 -- this tool intentionally reads the caller-specified file path.
 	src, err := os.ReadFile(path)
 	if err != nil {
-		return 0, false, err
+		return FileResult{}, err
 	}
 
 	if analysis.IsGeneratedFile(src) {
-		return 0, false, nil
+		return FileResult{Diags: 0, Fixed: false}, nil
 	}
 
-	fset, file, err := reparse(path, src)
+	input, err := reparse(path, src)
 	if err != nil {
-		return 0, false, err
+		return FileResult{}, err
 	}
 
-	blocks := imports.ExtractBlocks(file)
+	blocks := imports.ExtractBlocks(input.f)
 
 	if doFix {
-		return processFixMode(path, src, fset, file, blocks, info, cfg)
+		return processFixMode(input, blocks, info, cfg)
 	}
-	return processCheckMode(path, src, fset, file, blocks, cfg)
+	return processCheckMode(input, blocks, cfg), nil
 }
 
 func processFixMode(
-	path string,
-	src []byte,
-	fset *token.FileSet,
-	file *ast.File,
-	blocks []imports.ImportBlock,
-	info os.FileInfo,
-	cfg Config,
-) (int, bool, error) {
+	input checkInput, blocks []imports.ImportBlock, info os.FileInfo, cfg Config,
+) (FileResult, error) {
+	src := input.src
 	fixed := src
 	if cfg.runRule(RuleImports) {
-		fixed = imports.Fix(fset, src, blocks)
+		fixed = imports.Fix(input.fset, src, blocks)
 	}
 	var err error
 	if string(fixed) != string(src) {
-		fset, file, err = reparse(path, fixed)
+		input, err = reparse(input.path, fixed)
 		if err != nil {
-			return 0, false, err
+			return FileResult{}, err
 		}
 	}
 
-	fixed, fset, file, err = applyCandidateFixers(path, fixed, fset, file, cfg)
+	input, err = applyCandidateFixers(input, cfg)
 	if err != nil {
-		return 0, false, err
+		return FileResult{}, err
 	}
-	fixed, fset, file, err = applyOrderFixer(path, fixed, fset, file, cfg)
-	skipped := warnFixSkipped(cfg.Err, path, err)
+	input, err = applyOrderFixer(input, cfg)
+	skipped := warnFixSkipped(cfg.Err, input.path, err)
 
-	didFix := string(fixed) != string(src)
+	didFix := string(input.src) != string(src)
 	if didFix {
 		//nolint:gosec // path is from FindGoFiles, not user input
-		if err := os.WriteFile(path, fixed, info.Mode()); err != nil {
-			return 0, false, err
+		if err := os.WriteFile(input.path, input.src, info.Mode()); err != nil {
+			return FileResult{}, err
 		}
-		_, _ = fmt.Fprintf(cfg.Out, "fixed: %s\n", path)
+		_, _ = fmt.Fprintf(cfg.Out, "fixed: %s\n", input.path)
 	}
 
-	input := checkInput{fset, path, file, fixed}
 	diags := runChecks(input, cfg, false)
 	for _, diag := range diags {
 		_, _ = fmt.Fprintln(cfg.Out, diag)
 	}
-	return len(diags) + skipped, didFix, nil
+	return FileResult{Diags: len(diags) + skipped, Fixed: didFix}, nil
 }
 
-func reparse(path string, src []byte) (*token.FileSet, *ast.File, error) {
+func reparse(path string, src []byte) (checkInput, error) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path, src, parser.ParseComments)
-	return fset, file, err
+	return checkInput{fset, path, file, src}, err
 }
 
 func warnFixSkipped(out io.Writer, path string, err error) int {
@@ -165,20 +166,16 @@ func warnFixSkipped(out io.Writer, path string, err error) int {
 }
 
 func processCheckMode(
-	path string,
-	src []byte,
-	fset *token.FileSet,
-	file *ast.File,
-	blocks []imports.ImportBlock,
-	cfg Config,
-) (int, bool, error) {
-	input := checkInput{fset, path, file, src}
+	input checkInput, blocks []imports.ImportBlock, cfg Config,
+) FileResult {
 	diags := runChecks(input, cfg, true)
 	if cfg.runRule(RuleImports) {
-		diags = append(diags, imports.Check(fset, path, src, blocks)...)
+		diags = append(
+			diags, imports.Check(input.fset, input.path, input.src, blocks)...,
+		)
 	}
 	for _, diag := range diags {
 		_, _ = fmt.Fprintln(cfg.Out, diag)
 	}
-	return len(diags), false, nil
+	return FileResult{Diags: len(diags), Fixed: false}
 }

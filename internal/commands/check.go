@@ -22,11 +22,13 @@ func NewCheckCommand() *cobra.Command {
 		RunE: func(_ *cobra.Command, _ []string) error {
 			opts.Out = os.Stdout
 			opts.Err = os.Stderr
-			diags, fixed, err := lint.RunCheck(opts)
+			summary, err := lint.RunCheck(opts)
 			if err != nil {
 				return err
 			}
-			exitCode := lint.SummarizeOutcome(os.Stdout, opts.DoFix, diags, fixed)
+			exitCode := lint.SummarizeOutcome(
+				os.Stdout, opts.DoFix, summary.Diags, summary.FilesFixed,
+			)
 			if exitCode != 0 {
 				return errors.New("check failed")
 			}

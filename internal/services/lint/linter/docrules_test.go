@@ -17,10 +17,7 @@ package foo
 // At some length.
 func F() {}
 `)
-	diags, out := runDocCheck(t, dir, 1, 20)
-	if diags != 1 || !strings.Contains(out, "foo.go:3: doc comment is 2 lines") {
-		t.Errorf("got %d diagnostics, want only foo.go:3:\n%s", diags, out)
-	}
+	assertDocCheck(t, dir, 1, 20, "foo.go:3: doc comment is 2 lines")
 }
 
 func TestRun_Check_DocFileLimit(t *testing.T) {
@@ -30,25 +27,23 @@ func TestRun_Check_DocFileLimit(t *testing.T) {
 // And more.
 package foo
 `)
-	diags, out := runDocCheck(t, dir, 1, 2)
-	want := "doc.go:1: doc comment is 3 lines (limit 2)"
-	if diags != 1 || !strings.Contains(out, want) {
-		t.Errorf("got %d diagnostics, want doc.go:1:\n%s", diags, out)
-	}
+	assertDocCheck(t, dir, 1, 2, "doc.go:1: doc comment is 3 lines (limit 2)")
 }
 
-func runDocCheck(t *testing.T, dir string, docLines, docFileLines int) (int, string) {
+func assertDocCheck(t *testing.T, dir string, docLines, docFileLines int, want string) {
 	t.Helper()
 	var out strings.Builder
 	cfg := defaultCfg()
 	cfg.MaxDocLines = docLines
 	cfg.MaxDocFileLines = docFileLines
 	cfg.Out = &out
-	diags, _, err := Run(dir, false, cfg)
+	got, err := Run(dir, false, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return diags, out.String()
+	if got.Diags != 1 || !strings.Contains(out.String(), want) {
+		t.Errorf("got %d diagnostics, want 1 with %q:\n%s", got.Diags, want, &out)
+	}
 }
 
 func TestRun_Check_FuncCommentRule(t *testing.T) {
@@ -85,7 +80,7 @@ func assertCommentRule(t *testing.T, rule Rule, src, want string) {
 		cfg := defaultCfg()
 		cfg.Exclude = map[Rule]bool{rule: exclude}
 		cfg.Out = &out
-		diags, _, err := Run(dir, false, cfg)
+		got, err := Run(dir, false, cfg)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -93,8 +88,9 @@ func assertCommentRule(t *testing.T, rule Rule, src, want string) {
 		if exclude {
 			wantDiags = 0
 		}
-		if diags != wantDiags || strings.Contains(out.String(), want) == exclude {
-			t.Errorf("%s exclude=%v: %d diagnostics:\n%s", rule, exclude, diags, &out)
+		if got.Diags != wantDiags || strings.Contains(out.String(), want) == exclude {
+			const msg = "%s exclude=%v: %d diagnostics:\n%s"
+			t.Errorf(msg, rule, exclude, got.Diags, &out)
 		}
 	}
 }

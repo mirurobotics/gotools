@@ -43,12 +43,13 @@ import (
 func f() { _ = strings.ToUpper(os.Getenv("X")) }
 `)
 	cfg := cfgExcluding(RulePkgName, RuleImports)
-	diags, _, err := Run(dir, false, cfg)
+	got, err := Run(dir, false, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 0 {
-		t.Errorf("expected 0 diagnostics with pkgname+imports excluded, got %d", diags)
+	if got.Diags != 0 {
+		const msg = "expected 0 diagnostics with pkgname+imports excluded, got %d"
+		t.Errorf(msg, got.Diags)
 	}
 }
 
@@ -64,12 +65,12 @@ import (
 func f() { _ = strings.ToUpper(os.Getenv("X")) }
 `)
 	cfg := cfgExcluding(RuleImports)
-	diags, _, err := Run(dir, false, cfg)
+	got, err := Run(dir, false, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 1 {
-		t.Errorf("expected 1 diagnostic (pkgname only), got %d", diags)
+	if got.Diags != 1 {
+		t.Errorf("expected 1 diagnostic (pkgname only), got %d", got.Diags)
 	}
 }
 
@@ -85,15 +86,15 @@ import (
 func f() { _ = strings.ToUpper(os.Getenv("X")) }
 `)
 	cfg := cfgExcluding(RulePkgName)
-	diags, fixed, err := Run(dir, true, cfg)
+	got, err := Run(dir, true, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 0 {
-		t.Errorf("expected 0 diagnostics (pkgname excluded), got %d", diags)
+	if got.Diags != 0 {
+		t.Errorf("expected 0 diagnostics (pkgname excluded), got %d", got.Diags)
 	}
-	if fixed != 1 {
-		t.Errorf("expected 1 fixed (imports), got %d", fixed)
+	if got.FilesFixed != 1 {
+		t.Errorf("expected 1 fixed (imports), got %d", got.FilesFixed)
 	}
 
 	//nolint:gosec // test helper reading test fixtures
@@ -114,11 +115,11 @@ func TestRun_ExcludeFilter_SkipFileLen(t *testing.T) {
 	if err := ValidateExclusions(cfg.Exclude); err != nil {
 		t.Fatal(err)
 	}
-	diags, _, err := Run(dir, false, cfg)
+	got, err := Run(dir, false, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 0 {
-		t.Fatalf("expected 0 diagnostics with filelen excluded, got %d", diags)
+	if got.Diags != 0 {
+		t.Fatalf("expected 0 diagnostics with filelen excluded, got %d", got.Diags)
 	}
 }

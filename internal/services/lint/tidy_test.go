@@ -60,15 +60,15 @@ func TestRunLintSteps_TidyFailureKeepsLaterSteps(t *testing.T) {
 	t.Setenv("PATH", filepath.Dir(writeScript(t, "go", body)))
 	//nolint:exhaustruct // only testing the tidy and golangci steps
 	opts := LintOpts{NoGofumpt: true, Out: io.Discard, Err: io.Discard}
-	failures, timings, err := runLintSteps(opts)
+	report, err := runLintSteps(opts)
 	if err != nil {
 		t.Fatalf("unexpected fatal error: %v", err)
 	}
-	if !slices.Equal(failures, []string{"go mod tidy"}) {
-		t.Errorf("failures = %v, want [%q]", failures, "go mod tidy")
+	if !slices.Equal(report.failures, []string{"go mod tidy"}) {
+		t.Errorf("failures = %v, want [%q]", report.failures, "go mod tidy")
 	}
 	want := []string{"go mod tidy", "golangci-lint"}
-	if got := timingNames(timings); !slices.Equal(got, want) {
+	if got := timingNames(report.timings); !slices.Equal(got, want) {
 		t.Errorf("timings = %v, want %v", got, want)
 	}
 }
@@ -83,9 +83,9 @@ func TestRunLintSteps_FixTidiesModule(t *testing.T) {
 		Out:        io.Discard,
 		Err:        io.Discard,
 	}
-	failures, _, err := runLintSteps(opts)
-	if err != nil || len(failures) != 0 {
-		t.Fatalf("failures = %v, err = %v; want none", failures, err)
+	report, err := runLintSteps(opts)
+	if err != nil || len(report.failures) != 0 {
+		t.Fatalf("failures = %v, err = %v; want none", report.failures, err)
 	}
 	data, err := os.ReadFile("go.mod")
 	if err != nil {

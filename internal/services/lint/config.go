@@ -19,7 +19,7 @@ type CheckOpts struct {
 }
 
 // RunCheck runs the custom linter in standalone mode.
-func RunCheck(opts CheckOpts) (diags, fixed int, err error) {
+func RunCheck(opts CheckOpts) (linter.Summary, error) {
 	if opts.Out == nil {
 		opts.Out = os.Stdout
 	}
@@ -29,17 +29,12 @@ func RunCheck(opts CheckOpts) (diags, fixed int, err error) {
 
 	cfg, err := BuildLinterConfig(opts.LinterFlags)
 	if err != nil {
-		return 0, 0, err
+		return linter.Summary{}, err
 	}
 	cfg.Out = opts.Out
 	cfg.Err = opts.Err
 
-	diags, fixed, runErr := linter.Run(opts.Path, opts.DoFix, cfg)
-	if runErr != nil {
-		return 0, 0, runErr
-	}
-
-	return diags, fixed, nil
+	return linter.Run(opts.Path, opts.DoFix, cfg)
 }
 
 // LinterFlags holds the linter flags shared by check and lint.

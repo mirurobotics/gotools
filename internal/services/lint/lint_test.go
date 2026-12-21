@@ -181,16 +181,16 @@ func TestRunLintSteps_RunsGOOSTargetsLast(t *testing.T) {
 		Out:       io.Discard,
 		Err:       io.Discard,
 	}
-	failures, timings, err := runLintSteps(opts)
+	report, err := runLintSteps(opts)
 	if err != nil {
 		t.Fatalf("unexpected fatal error: %v", err)
 	}
 	target := "golangci-lint (windows)"
-	if !slices.Equal(failures, []string{target}) {
-		t.Errorf("failures = %v, want [%q]", failures, target)
+	if !slices.Equal(report.failures, []string{target}) {
+		t.Errorf("failures = %v, want [%q]", report.failures, target)
 	}
 	want := []string{"golangci-lint", target}
-	if got := timingNames(timings); !slices.Equal(got, want) {
+	if got := timingNames(report.timings); !slices.Equal(got, want) {
 		t.Errorf("timings = %v, want %v", got, want)
 	}
 }

@@ -19,12 +19,12 @@ func NewScope(
 	writeFile(t, dir+"/test.go", src)
 
 	cfg := defaultCfg()
-	_, fixed, err := Run(dir, true, cfg)
+	got, err := Run(dir, true, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fixed != 1 {
-		t.Fatalf("expected 1 file fixed, got %d", fixed)
+	if got.FilesFixed != 1 {
+		t.Fatalf("expected 1 file fixed, got %d", got.FilesFixed)
 	}
 
 	// #nosec G304 -- test reads a file created under t.TempDir.
@@ -54,15 +54,15 @@ func Get(
 	writeFile(t, dir+"/test.go", src)
 
 	cfg := defaultCfg()
-	diags, fixed, err := Run(dir, false, cfg)
+	got, err := Run(dir, false, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fixed != 0 {
-		t.Errorf("expected 0 fixed in check mode, got %d", fixed)
+	if got.FilesFixed != 0 {
+		t.Errorf("expected 0 fixed in check mode, got %d", got.FilesFixed)
 	}
-	if diags < 1 {
-		t.Errorf("expected at least 1 diagnostic, got %d", diags)
+	if got.Diags < 1 {
+		t.Errorf("expected at least 1 diagnostic, got %d", got.Diags)
 	}
 }
 
@@ -71,9 +71,9 @@ func TestRun_Fix_LineLengthViolationWithImportFix(t *testing.T) {
 		`SOME_REALLY_LONG_ENV_VAR_NAME_THAT_STAYS_OVER_LIMIT` +
 		`")) }
 `
-	diags, fixed, got := runFix(t, defaultCfg(),
+	got := runFix(t, defaultCfg(),
 		"package foo\n\nimport (\n\t\"strings\"\n\t\"os\"\n)\n\n"+body)
-	assertFixed(t, diags, fixed, got, fixResult{
+	assertFixed(t, got, fixResult{
 		diags: 1,
 		fixed: 1,
 		src:   "package foo\n\nimport (\n\t\"os\"\n\t\"strings\"\n)\n\n" + body,
@@ -81,7 +81,7 @@ func TestRun_Fix_LineLengthViolationWithImportFix(t *testing.T) {
 }
 
 func TestIntegration_ImportsAndCollapse(t *testing.T) {
-	diags, fixed, got := runFix(t, defaultCfg(), `package foo
+	got := runFix(t, defaultCfg(), `package foo
 
 import (
 	"strings"
@@ -94,7 +94,7 @@ func f() {
 	)
 }
 `)
-	assertFixed(t, diags, fixed, got, fixResult{diags: 0, fixed: 1, src: `package foo
+	assertFixed(t, got, fixResult{diags: 0, fixed: 1, src: `package foo
 
 import (
 	"os"
@@ -106,9 +106,8 @@ func f() { _ = strings.ToUpper(os.Getenv("hello")) }
 }
 
 func TestIntegration_AllThreeRules(t *testing.T) {
-	diags, fixed, got := runFix(t, defaultCfg(), collapsibleSrc("foo"))
-	assertFixed(t, diags, fixed, got,
-		fixResult{diags: 0, fixed: 1, src: collapsedSrc("foo")})
+	got := runFix(t, defaultCfg(), collapsibleSrc("foo"))
+	assertFixed(t, got, fixResult{diags: 0, fixed: 1, src: collapsedSrc("foo")})
 }
 
 func collapsibleSrc(pkg string) string {
@@ -146,7 +145,7 @@ func f() { _ = strings.ToUpper(os.Getenv("hello")) }
 }
 
 func TestIntegration_FuncsigOnly(t *testing.T) {
-	diags, fixed, got := runFix(t, defaultCfg(), `package foo
+	got := runFix(t, defaultCfg(), `package foo
 
 func Process(
 	dbScope Scope,
@@ -156,7 +155,7 @@ func Process(
 	return dbScope.Save(name)
 }
 `)
-	assertFixed(t, diags, fixed, got, fixResult{diags: 0, fixed: 1, src: `package foo
+	assertFixed(t, got, fixResult{diags: 0, fixed: 1, src: `package foo
 
 func Process(dbScope Scope, name string) error {
 	validate(name)
@@ -180,15 +179,15 @@ import (
 
 func g() { _ = strings.ToUpper(os.Getenv("hi")) }
 `)
-	diags, fixed, err := Run(dir, false, defaultCfg())
+	got, err := Run(dir, false, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diags != 1 {
-		t.Errorf("expected 1 diagnostic (imports only), got %d", diags)
+	if got.Diags != 1 {
+		t.Errorf("expected 1 diagnostic (imports only), got %d", got.Diags)
 	}
-	if fixed != 0 {
-		t.Errorf("expected 0 fixed, got %d", fixed)
+	if got.FilesFixed != 0 {
+		t.Errorf("expected 0 fixed, got %d", got.FilesFixed)
 	}
 }
 
@@ -207,19 +206,19 @@ func f() {
 	)
 }
 `)
-	_, fixed, err := Run(dir, true, defaultCfg())
+	got, err := Run(dir, true, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fixed != 1 {
-		t.Fatalf("expected 1 fixed on first pass, got %d", fixed)
+	if got.FilesFixed != 1 {
+		t.Fatalf("expected 1 fixed on first pass, got %d", got.FilesFixed)
 	}
 
-	_, fixed, err = Run(dir, true, defaultCfg())
+	got, err = Run(dir, true, defaultCfg())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fixed != 0 {
-		t.Errorf("expected 0 fixed on second pass (idempotent), got %d", fixed)
+	if got.FilesFixed != 0 {
+		t.Errorf("expected 0 fixed on second pass (idempotent), got %d", got.FilesFixed)
 	}
 }

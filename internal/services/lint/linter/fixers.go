@@ -11,13 +11,7 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/funcsig"
 )
 
-func applyCandidateFixers(
-	path string,
-	src []byte,
-	fset *token.FileSet,
-	file *ast.File,
-	cfg Config,
-) ([]byte, *token.FileSet, *ast.File, error) {
+func applyCandidateFixers(input checkInput, cfg Config) (checkInput, error) {
 	fixers := []struct {
 		rule Rule
 		find func(*token.FileSet, *ast.File, []byte, int, int) []analysis.Candidate
@@ -30,43 +24,36 @@ func applyCandidateFixers(
 		if !cfg.runRule(fixer.rule) {
 			continue
 		}
-		candidates := fixer.find(fset, file, src, cfg.MaxLineWidth, cfg.TabWidth)
+		candidates := fixer.find(
+			input.fset, input.f, input.src, cfg.MaxLineWidth, cfg.TabWidth,
+		)
 		if len(candidates) == 0 {
 			continue
 		}
-		src = analysis.Fix(fset, src, candidates)
+		fixedSrc := analysis.Fix(input.fset, input.src, candidates)
 		var err error
-		fset, file, err = reparse(path, src)
+		input, err = reparse(input.path, fixedSrc)
 		if err != nil {
-			return nil, nil, nil, err
+			return checkInput{}, err
 		}
 	}
-	return src, fset, file, nil
+	return input, nil
 }
 
-func applyOrderFixer(
-	path string,
-	src []byte,
-	fset *token.FileSet,
-	file *ast.File,
-	cfg Config,
-) ([]byte, *token.FileSet, *ast.File, error) {
+func applyOrderFixer(input checkInput, cfg Config) (checkInput, error) {
 	if !cfg.runRule(RuleFuncOrder) {
-		return src, fset, file, nil
+		return input, nil
 	}
-	input := checkInput{fset, path, file, src}
-	return adoptOrderFix(input, funcorder.Fix(fset, file, src))
+	return adoptOrderFix(input, funcorder.Fix(input.fset, input.f, input.src))
 }
 
-func adoptOrderFix(
-	input checkInput, fixed []byte,
-) ([]byte, *token.FileSet, *ast.File, error) {
+func adoptOrderFix(input checkInput, fixed []byte) (checkInput, error) {
 	if fixed == nil {
-		return input.src, input.fset, input.f, nil
+		return input, nil
 	}
-	fset, file, err := reparse(input.path, fixed)
+	reparsed, err := reparse(input.path, fixed)
 	if err != nil {
-		return input.src, input.fset, input.f, err
+		return input, err
 	}
-	return fixed, fset, file, nil
+	return reparsed, nil
 }
