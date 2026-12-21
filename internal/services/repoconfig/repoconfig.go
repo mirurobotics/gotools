@@ -45,7 +45,7 @@ func Load(dir string) (Config, error) {
 
 func rejectLegacyFile(dir string) error {
 	path := filepath.Join(dir, legacyFileName)
-	_, err := os.Lstat(path)
+	_, err := os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
