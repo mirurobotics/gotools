@@ -10,7 +10,7 @@ import (
 
 func TestCheck_LocalDefine(t *testing.T) {
 	fits := boundaryName("local", MaxLocalNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf(`package foo
 
 func run() {
@@ -23,7 +23,7 @@ func run() {
 
 func TestCheck_LocalVar(t *testing.T) {
 	fits := boundaryName("local", MaxLocalNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf(`package foo
 
 func run() {
@@ -36,7 +36,7 @@ func run() {
 
 func TestCheck_RangeVars(t *testing.T) {
 	fits := boundaryName("local", MaxLocalNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf(`package foo
 
 func run(items []int) {
@@ -49,14 +49,14 @@ func run(items []int) {
 
 func TestCheck_Params(t *testing.T) {
 	fits := boundaryName("param", MaxLocalNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\nfunc run(%s, %s int) {}\n", fits, over)
 	assertReported(t, src, 3, wantMsg(over, MaxLocalNameLen))
 }
 
 func TestCheck_NamedResults(t *testing.T) {
 	fits := boundaryName("result", MaxLocalNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf(`package foo
 
 func run() (%s, %s int) { return 0, 0 }
@@ -66,7 +66,7 @@ func run() (%s, %s int) { return 0, 0 }
 
 func TestCheck_FuncLitParams(t *testing.T) {
 	fits := boundaryName("param", MaxLocalNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\nvar handler = func(%s, %s int) {}\n", fits, over)
 	assertReported(t, src, 3, wantMsg(over, MaxLocalNameLen))
 }
@@ -89,7 +89,7 @@ func TestCheck_Message(t *testing.T) {
 }
 
 func TestCheck_Nolint(t *testing.T) {
-	over := boundaryName("local", MaxLocalNameLen) + "X"
+	over := overName(boundaryName("local", MaxLocalNameLen))
 	src := fmt.Sprintf(`package foo
 
 func run() {
@@ -101,7 +101,7 @@ func run() {
 }
 
 func TestCheck_NolintOtherRuleDoesNotExempt(t *testing.T) {
-	over := boundaryName("local", MaxLocalNameLen) + "X"
+	over := overName(boundaryName("local", MaxLocalNameLen))
 	src := fmt.Sprintf(`package foo
 
 func run() {
@@ -112,7 +112,7 @@ func run() {
 }
 
 func TestCheck_NolintOnDifferentLineDoesNotExempt(t *testing.T) {
-	over := boundaryName("local", MaxLocalNameLen) + "X"
+	over := overName(boundaryName("local", MaxLocalNameLen))
 	src := fmt.Sprintf(`package foo
 
 func run() {
@@ -125,42 +125,42 @@ func run() {
 
 func TestCheck_TestFuncInNonTestFile(t *testing.T) {
 	fits := boundaryName("Test", MaxTestNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\nfunc %s() {}\n\nfunc %s() {}\n", fits, over)
 	assertReported(t, src, 5, wantMsg(over, MaxTestNameLen))
 }
 
 func TestCheck_TestablePrefixGetsNameLimit(t *testing.T) {
 	fits := boundaryName("Testable", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\nfunc %s() {}\n\nfunc %s() {}\n", fits, over)
 	assertReported(t, src, 5, wantMsg(over, MaxNameLen))
 }
 
 func TestCheck_PackageVar(t *testing.T) {
 	fits := boundaryName("pkgVar", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\nvar %s = 1\n\nvar %s = 2\n", fits, over)
 	assertReported(t, src, 5, wantMsg(over, MaxNameLen))
 }
 
 func TestCheck_Const(t *testing.T) {
 	fits := boundaryName("Const", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\nconst %s = 1\n\nconst %s = 2\n", fits, over)
 	assertReported(t, src, 5, wantMsg(over, MaxNameLen))
 }
 
 func TestCheck_Type(t *testing.T) {
 	fits := boundaryName("Type", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\ntype %s int\n\ntype %s int\n", fits, over)
 	assertReported(t, src, 5, wantMsg(over, MaxNameLen))
 }
 
 func TestCheck_StructField(t *testing.T) {
 	fits := boundaryName("field", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf(`package foo
 
 type point struct {
@@ -173,14 +173,14 @@ type point struct {
 
 func TestCheck_Func(t *testing.T) {
 	fits := boundaryName("run", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf("package foo\n\nfunc %s() {}\n\nfunc %s() {}\n", fits, over)
 	assertReported(t, src, 5, wantMsg(over, MaxNameLen))
 }
 
 func TestCheck_Method(t *testing.T) {
 	fits := boundaryName("Get", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf(`package foo
 
 type repo struct{}
@@ -194,7 +194,7 @@ func (r repo) %s() {}
 
 func TestCheck_IfaceMethod(t *testing.T) {
 	fits := boundaryName("Get", MaxNameLen)
-	over := fits + "X"
+	over := overName(fits)
 	src := fmt.Sprintf(`package foo
 
 type store interface {
@@ -208,6 +208,8 @@ type store interface {
 func boundaryName(prefix string, limit int) string {
 	return prefix + strings.Repeat("X", limit-len(prefix))
 }
+
+func overName(fits string) string { return fits + "X" }
 
 func assertReported(t *testing.T, src string, line int, msg string) {
 	t.Helper()
