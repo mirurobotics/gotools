@@ -55,9 +55,10 @@ func TestCheckPackage_Fail_TestError(t *testing.T) {
 
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{
-		measure: func(string, []string) (float64, []byte, error) {
-			return 0, []byte("compile error\n"),
-				fmt.Errorf("exit 1")
+		measure: func(string, []string) (gocover.Measurement, error) {
+			output := []byte("compile error\n")
+			measured := gocover.Measurement{Coverage: 0, Output: output}
+			return measured, fmt.Errorf("exit 1")
 		},
 	}
 
@@ -140,8 +141,10 @@ func TestRun_WithFailure(t *testing.T) {
 	}
 }
 
-func fakeMeasure(cov float64) func(string, []string) (float64, []byte, error) {
-	return func(string, []string) (float64, []byte, error) { return cov, nil, nil }
+func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error) {
+	return func(string, []string) (gocover.Measurement, error) {
+		return gocover.Measurement{Coverage: cov, Output: nil}, nil
+	}
 }
 
 func TestRun_NilWriter(t *testing.T) {
@@ -228,12 +231,12 @@ func TestMeasure_Pass(t *testing.T) {
 		"package mypkg\n\nfunc Add(a, b int) int { return a + b }\n",
 		"package mypkg\n\nimport \"testing\"\n\n"+
 			"func TestAdd(t *testing.T) {\n\tif Add(1,2) != 3 { t.Fatal() }\n}\n")
-	cov, _, err := gocover.Measure("testmod/mypkg", []string{"testmod/mypkg"})
+	measured, err := gocover.Measure("testmod/mypkg", []string{"testmod/mypkg"})
 	if err != nil {
 		t.Fatalf("Measure failed: %v", err)
 	}
-	if cov < 100.0 {
-		t.Errorf("expected 100%% coverage, got %.1f%%", cov)
+	if measured.Coverage < 100.0 {
+		t.Errorf("expected 100%% coverage, got %.1f%%", measured.Coverage)
 	}
 }
 
@@ -242,11 +245,11 @@ func TestMeasure_TestFailure(t *testing.T) {
 		"package mypkg\n",
 		"package mypkg\n\nimport \"testing\"\n\n"+
 			"func TestFail(t *testing.T) { t.Fatal(\"fail\") }\n")
-	_, output, err := gocover.Measure("testmod/mypkg", []string{"testmod/mypkg"})
+	measured, err := gocover.Measure("testmod/mypkg", []string{"testmod/mypkg"})
 	if err == nil {
 		t.Fatal("expected error from failing test")
 	}
-	if len(output) == 0 {
+	if len(measured.Output) == 0 {
 		t.Error("expected non-empty output")
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mirurobotics/gotools/internal/services/gocover"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -46,8 +47,8 @@ func TestRun_WithFailures(t *testing.T) {
 		goListPackages: func(string) ([]string, error) {
 			return []string{modName + "/pkg/a"}, nil
 		},
-		measure: func(string, []string) (float64, []byte, error) {
-			return 0, nil, fmt.Errorf("tests failed")
+		measure: func(string, []string) (gocover.Measurement, error) {
+			return gocover.Measurement{}, fmt.Errorf("tests failed")
 		},
 	}
 

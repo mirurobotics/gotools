@@ -53,7 +53,7 @@ type ratchetResult struct {
 type runner struct {
 	goModule       func() (string, error)
 	goListPackages func(string) ([]string, error)
-	measure        func(pkg string, testPaths []string) (float64, []byte, error)
+	measure        func(pkg string, testPaths []string) (gocover.Measurement, error)
 	table          gocover.Table
 }
 
@@ -104,17 +104,17 @@ func (r *runner) ratchetPackage(pkg, module, srcPrefix, testDir string) ratchetR
 
 	current := readCovgate(covgateFile)
 	testPaths := gocover.BuildTestPaths(pkg, relPkg, srcPrefix, testDir)
-	actual, _, err := r.measure(pkg, testPaths)
+	measured, err := r.measure(pkg, testPaths)
 	if err != nil {
 		line := fmt.Sprintf("%-6s  %8s  %8s  %s\n", "FAIL", "\u2014", "\u2014", relPkg)
 		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 	}
 
 	if current == "" {
-		return writeNewCovgate(covgateFile, actual, relPkg)
+		return writeNewCovgate(covgateFile, measured.Coverage, relPkg)
 	}
 
-	return ratchetExisting(covgateFile, current, actual, relPkg)
+	return ratchetExisting(covgateFile, current, measured.Coverage, relPkg)
 }
 
 func (r *runner) summarize(out io.Writer, results []ratchetResult) error {

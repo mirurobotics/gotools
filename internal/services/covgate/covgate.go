@@ -41,11 +41,16 @@ type workItem struct {
 	testOnly bool
 }
 
+type discovery struct {
+	module string
+	items  []workItem
+}
+
 type runner struct {
 	goModule           func() (string, error)
 	goListPackages     func(string) ([]string, error)
 	goListTestPackages func(string) ([]string, error)
-	measure            func(pkg string, testPaths []string) (float64, []byte, error)
+	measure            func(pkg string, testPaths []string) (gocover.Measurement, error)
 	runTests           func(paths []string) ([]byte, error)
 	table              gocover.Table
 }
@@ -62,15 +67,15 @@ func (r *runner) run(opts Opts) error {
 		opts.DefaultThreshold,
 	)
 
-	module, items, err := r.discover(opts)
+	found, err := r.discover(opts)
 	if err != nil {
 		return err
 	}
 
-	r.table.WriteHeader(out, len(items))
+	r.table.WriteHeader(out, len(found.items))
 
 	ctx := checkPackageCtx{
-		module:             module,
+		module:             found.module,
 		srcPrefix:          opts.SrcPrefix,
 		testDir:            opts.TestDir,
 		threshold:          opts.DefaultThreshold,
@@ -79,28 +84,28 @@ func (r *runner) run(opts Opts) error {
 	}
 
 	start := time.Now()
-	results := r.runPackages(items, ctx, out)
+	results := r.runPackages(found.items, ctx, out)
 	wallTime := time.Since(start)
 	return r.printResults(out, results, wallTime)
 }
 
-func (r *runner) discover(opts Opts) (module string, items []workItem, err error) {
-	module, err = r.goModule()
+func (r *runner) discover(opts Opts) (discovery, error) {
+	module, err := r.goModule()
 	if err != nil {
-		return "", nil, err
+		return discovery{}, err
 	}
 
 	pkgs, err := r.goListPackages(opts.Packages)
 	if err != nil {
-		return "", nil, err
+		return discovery{}, err
 	}
 
 	orphans, err := r.findOrphanTests(pkgs, module, opts)
 	if err != nil {
-		return "", nil, err
+		return discovery{}, err
 	}
 
-	return module, buildWorkItems(pkgs, orphans), nil
+	return discovery{module: module, items: buildWorkItems(pkgs, orphans)}, nil
 }
 
 func (r *runner) findOrphanTests(

@@ -56,9 +56,9 @@ func TestLookupThreshold_Present(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	val, ok := LookupThreshold(dir)
-	if !ok {
-		t.Fatal("expected ok=true for present .covgate")
+	val, err := LookupThreshold(dir)
+	if err != nil {
+		t.Fatalf("LookupThreshold() error = %v for present .covgate", err)
 	}
 	if val != 61.5 {
 		t.Errorf("LookupThreshold() = %v, want 61.5", val)
@@ -68,9 +68,9 @@ func TestLookupThreshold_Present(t *testing.T) {
 func TestLookupThreshold_Missing(t *testing.T) {
 	dir := t.TempDir()
 
-	val, ok := LookupThreshold(dir)
-	if ok {
-		t.Error("expected ok=false for missing .covgate")
+	val, err := LookupThreshold(dir)
+	if err == nil {
+		t.Error("expected an error for missing .covgate")
 	}
 	if val != 0 {
 		t.Errorf("LookupThreshold() = %v, want 0", val)
@@ -85,9 +85,9 @@ func TestLookupThreshold_Malformed(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	val, ok := LookupThreshold(dir)
-	if ok {
-		t.Error("expected ok=false for malformed .covgate")
+	val, err := LookupThreshold(dir)
+	if err == nil {
+		t.Error("expected an error for malformed .covgate")
 	}
 	if val != 0 {
 		t.Errorf("LookupThreshold() = %v, want 0", val)
@@ -184,19 +184,19 @@ func TestExtractCoverage_MissingFile(t *testing.T) {
 func TestMeasure(t *testing.T) {
 	makeGoProject(t)
 
-	cov, _, err := Measure("testmod/mypkg", []string{"testmod/mypkg"})
+	measured, err := Measure("testmod/mypkg", []string{"testmod/mypkg"})
 	if err != nil {
 		t.Fatalf("Measure: %v", err)
 	}
-	if cov < 100.0 {
-		t.Errorf("expected 100%%, got %.1f%%", cov)
+	if measured.Coverage < 100.0 {
+		t.Errorf("expected 100%%, got %.1f%%", measured.Coverage)
 	}
 }
 
 func TestMeasureWithEnv_AppliesExtraEnv(t *testing.T) {
 	makeGoProject(t)
 
-	cov, _, err := MeasureWithEnv(
+	measured, err := MeasureWithEnv(
 		"testmod/mypkg",
 		[]string{"testmod/mypkg"},
 		[]string{"GOMAXPROCS=1"},
@@ -204,8 +204,8 @@ func TestMeasureWithEnv_AppliesExtraEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MeasureWithEnv: %v", err)
 	}
-	if cov < 100.0 {
-		t.Errorf("expected 100%%, got %.1f%%", cov)
+	if measured.Coverage < 100.0 {
+		t.Errorf("expected 100%%, got %.1f%%", measured.Coverage)
 	}
 }
 
@@ -215,11 +215,11 @@ func TestMeasure_TestFailure(t *testing.T) {
 		"func TestFail(t *testing.T) " +
 		"{ t.Fatal(\"fail\") }\n"
 	testutil.WriteTestModule(t, "package mypkg\n", testSrc)
-	_, output, err := Measure("testmod/mypkg", []string{"testmod/mypkg"})
+	measured, err := Measure("testmod/mypkg", []string{"testmod/mypkg"})
 	if err == nil {
 		t.Fatal("expected error from failing test")
 	}
-	if len(output) == 0 {
+	if len(measured.Output) == 0 {
 		t.Error("expected non-empty output")
 	}
 }
