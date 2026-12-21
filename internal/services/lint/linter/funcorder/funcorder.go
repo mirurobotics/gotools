@@ -14,7 +14,7 @@ import (
 // Check reports functions that are out of control-flow order.
 func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diagnostic {
 	graph := build(file)
-	order, below := graph.order()
+	arranged := graph.order()
 	var diags []analysis.Diagnostic
 	add := func(decl ast.Decl, msg string) {
 		diags = append(diags, analysis.Diagnostic{
@@ -24,7 +24,7 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 		})
 	}
 	for _, fnc := range graph.funcs() {
-		for _, msg := range graph.violations(fnc, order, below) {
+		for _, msg := range graph.violations(fnc, arranged.decls, arranged.below) {
 			add(fnc.decl, msg)
 		}
 	}
@@ -39,7 +39,7 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 
 // Fix returns src with its declarations reordered, or nil when already ordered.
 func Fix(fset *token.FileSet, file *ast.File, src []byte) []byte {
-	order, _ := build(file).order()
+	order := build(file).order().decls
 	if slices.IsSorted(order) {
 		return nil
 	}

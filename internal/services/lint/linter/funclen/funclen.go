@@ -25,11 +25,11 @@ func Check(
 
 	var diags []analysis.Diagnostic
 	ast.Inspect(file, func(node ast.Node) bool {
-		body, label, ok := funcBody(node)
-		if !ok {
+		labeled := funcBody(node)
+		if labeled.body == nil {
 			return true
 		}
-		count := countLines(fset, body, allLines)
+		count := countLines(fset, labeled.body, allLines)
 		if count <= maxLen {
 			return true
 		}
@@ -40,27 +40,28 @@ func Check(
 		diags = append(diags, analysis.Diagnostic{
 			File:    filename,
 			Line:    pos.Line,
-			Message: fmt.Sprintf("%s is %d lines (limit %d)", label, count, maxLen),
+			Message: fmt.Sprintf(
+				"%s is %d lines (limit %d)", labeled.label, count, maxLen,
+			),
 		})
 		return true
 	})
 	return diags
 }
 
-func funcBody(node ast.Node) (*ast.BlockStmt, string, bool) {
+type labeledBody struct {
+	body  *ast.BlockStmt
+	label string
+}
+
+func funcBody(node ast.Node) labeledBody {
 	switch node := node.(type) {
 	case *ast.FuncDecl:
-		if node.Body == nil {
-			return nil, "", false
-		}
-		return node.Body, "function " + node.Name.Name, true
+		return labeledBody{body: node.Body, label: "function " + node.Name.Name}
 	case *ast.FuncLit:
-		if node.Body == nil {
-			return nil, "", false
-		}
-		return node.Body, "anonymous function", true
+		return labeledBody{body: node.Body, label: "anonymous function"}
 	}
-	return nil, "", false
+	return labeledBody{body: nil, label: ""}
 }
 
 func countLines(fset *token.FileSet, body *ast.BlockStmt, allLines [][]byte) int {

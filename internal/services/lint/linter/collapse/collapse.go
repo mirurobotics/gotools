@@ -61,10 +61,10 @@ func FindCandidates(
 		}
 
 		delta := kvAlignDelta(fset, stack, node, src, tabWidth)
-		if cand, ok := tryCollapse(
+		if cand := tryCollapse(
 			fset, input, src, maxLineWidth, tabWidth, file, delta,
-		); ok {
-			candidates = append(candidates, cand)
+		); cand != nil {
+			candidates = append(candidates, *cand)
 		}
 		stack = append(stack, node)
 		return true
@@ -163,9 +163,9 @@ func tryCollapse(
 	maxLineWidth, tabWidth int,
 	file *ast.File,
 	alignDelta int,
-) (analysis.Candidate, bool) {
+) *analysis.Candidate {
 	if shouldExclude(fset, file, input) {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 	return buildCollapsed(fset, input, src, maxLineWidth, tabWidth, alignDelta)
 }
@@ -224,7 +224,7 @@ func buildCollapsed(
 	input collapseInput,
 	src []byte,
 	maxLineWidth, tabWidth, alignDelta int,
-) (analysis.Candidate, bool) {
+) *analysis.Candidate {
 	openOff := fset.Position(input.openPos).Offset
 	exprStartOff := fset.Position(input.exprStart).Offset
 	prefix := string(src[exprStartOff:openOff])
@@ -246,12 +246,12 @@ func buildCollapsed(
 		src, exprStartOff, endOff, tabWidth, collapsed,
 	) + alignDelta
 	if total > maxLineWidth {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 
-	return analysis.Candidate{
+	return &analysis.Candidate{
 		Pos:       input.exprStart,
 		End:       input.closePos + 1,
 		Collapsed: collapsed,
-	}, true
+	}
 }

@@ -220,8 +220,8 @@ func runCheckCase(t *testing.T, tc checkCase) {
 func TestFuncParams_NilParams(t *testing.T) {
 	//nolint:exhaustruct // only Type matters here
 	decl := &ast.FuncDecl{Type: &ast.FuncType{}}
-	if _, _, ok := funcParams(decl); ok {
-		t.Error("funcParams should report false for nil params")
+	if params := funcParams(decl); params != nil {
+		t.Errorf("funcParams = %v, want nil for nil params", params)
 	}
 }
 

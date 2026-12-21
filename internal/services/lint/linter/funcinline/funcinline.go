@@ -36,11 +36,11 @@ func FindCandidates(
 		if !ok {
 			continue
 		}
-		cand, ok := tryInline(
+		cand := tryInline(
 			fset, file, funcDecl.Pos(), funcDecl.Body, src, maxLineWidth, tabWidth,
 		)
-		if ok {
-			candidates = append(candidates, cand)
+		if cand != nil {
+			candidates = append(candidates, *cand)
 		}
 	}
 
@@ -49,11 +49,9 @@ func FindCandidates(
 		if !ok {
 			return true
 		}
-		cand, ok := tryInline(
-			fset, file, lit.Pos(), lit.Body, src, maxLineWidth, tabWidth,
-		)
-		if ok {
-			candidates = append(candidates, cand)
+		cand := tryInline(fset, file, lit.Pos(), lit.Body, src, maxLineWidth, tabWidth)
+		if cand != nil {
+			candidates = append(candidates, *cand)
 		}
 		return true
 	})
@@ -68,10 +66,10 @@ func tryInline(
 	body *ast.BlockStmt,
 	src []byte,
 	maxLineWidth, tabWidth int,
-) (analysis.Candidate, bool) {
-	stmt, ok := inlineableStmt(fset, file, body)
-	if !ok {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+) *analysis.Candidate {
+	stmt := inlineableStmt(fset, file, body)
+	if stmt == nil {
+		return nil
 	}
 
 	sigEnd := fset.Position(body.Lbrace).Offset
@@ -88,36 +86,36 @@ func tryInline(
 	if analysis.CollapsedLineWidth(
 		src, startOff, endOff, tabWidth, collapsed,
 	) > maxLineWidth {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 
-	return analysis.Candidate{
+	return &analysis.Candidate{
 		Pos:       funcPos,
 		End:       body.Rbrace + 1,
 		Collapsed: collapsed,
-	}, true
+	}
 }
 
 func inlineableStmt(
 	fset *token.FileSet,
 	file *ast.File,
 	body *ast.BlockStmt,
-) (ast.Stmt, bool) {
+) ast.Stmt {
 	if body == nil || len(body.List) != 1 {
-		return nil, false
+		return nil
 	}
 	if fset.Position(body.Lbrace).Line == fset.Position(body.Rbrace).Line {
-		return nil, false
+		return nil
 	}
 	stmt := body.List[0]
 	if fset.Position(stmt.Pos()).Line != fset.Position(stmt.End()).Line {
-		return nil, false
+		return nil
 	}
 	if analysis.HasCommentsBetween(fset, file, body.Lbrace, body.Rbrace) {
-		return nil, false
+		return nil
 	}
 	if analysis.ContainsFuncLit(stmt) {
-		return nil, false
+		return nil
 	}
-	return stmt, true
+	return stmt
 }

@@ -32,9 +32,9 @@ func FindCandidates(
 	maxLineWidth, tabWidth int,
 ) []analysis.Candidate {
 	var candidates []analysis.Candidate
-	add := func(cand analysis.Candidate, ok bool) {
-		if ok {
-			candidates = append(candidates, cand)
+	add := func(cand *analysis.Candidate) {
+		if cand != nil {
+			candidates = append(candidates, *cand)
 		}
 	}
 
@@ -72,24 +72,24 @@ func tryCollapseSig(
 	body *ast.BlockStmt,
 	src []byte,
 	maxLineWidth, tabWidth int,
-) (analysis.Candidate, bool) {
+) *analysis.Candidate {
 	if body == nil {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 
 	if fset.Position(funcPos).Line == fset.Position(body.Lbrace).Line {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 
 	if analysis.HasCommentsBetween(fset, file, funcPos, body.Lbrace) {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 
 	fields := []*ast.FieldList{
 		recv, funcType.TypeParams, funcType.Params, funcType.Results,
 	}
 	if anyMultiLineField(fset, fields) {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 
 	collapsed := buildCollapsed(fset, recv, name, funcType, src)
@@ -99,14 +99,14 @@ func tryCollapseSig(
 	if analysis.CollapsedLineWidth(
 		src, startOff, endOff, tabWidth, collapsed,
 	) > maxLineWidth {
-		return analysis.Candidate{}, false //nolint:exhaustruct
+		return nil
 	}
 
-	return analysis.Candidate{
+	return &analysis.Candidate{
 		Pos:       funcPos,
 		End:       body.Lbrace + 1,
 		Collapsed: collapsed,
-	}, true
+	}
 }
 
 func anyMultiLineField(fset *token.FileSet, lists []*ast.FieldList) bool {

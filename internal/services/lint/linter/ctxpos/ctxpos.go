@@ -18,15 +18,15 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 	var diags []analysis.Diagnostic
 
 	ast.Inspect(file, func(node ast.Node) bool {
-		params, pos, ok := funcParams(node)
-		if !ok {
+		params := funcParams(node)
+		if params == nil {
 			return true
 		}
 		if ctxParamIndex(params, ctxPkg) <= 0 {
 			return true
 		}
 		if !analysis.IsTestingType(params.List[0].Type, testingPkg) {
-			position := fset.Position(pos)
+			position := fset.Position(node.Pos())
 			diags = append(diags, analysis.Diagnostic{
 				File:    filename,
 				Line:    position.Line,
@@ -39,20 +39,14 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 	return diags
 }
 
-func funcParams(node ast.Node) (*ast.FieldList, token.Pos, bool) {
-	var funcType *ast.FuncType
+func funcParams(node ast.Node) *ast.FieldList {
 	switch node := node.(type) {
 	case *ast.FuncDecl:
-		funcType = node.Type
+		return node.Type.Params
 	case *ast.FuncLit:
-		funcType = node.Type
-	default:
-		return nil, token.NoPos, false
+		return node.Type.Params
 	}
-	if funcType.Params == nil {
-		return nil, token.NoPos, false
-	}
-	return funcType.Params, node.Pos(), true
+	return nil
 }
 
 func ctxParamIndex(params *ast.FieldList, ctxPkg string) int {

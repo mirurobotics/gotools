@@ -201,7 +201,7 @@ func TestCheck_NolintOtherRuleDoesNotExemptFuncDecl(t *testing.T) {
 }
 
 func TestFuncBody_NilLitBody(t *testing.T) {
-	if _, _, ok := funcBody(&ast.FuncLit{Type: nil, Body: nil}); ok {
+	if funcBody(&ast.FuncLit{Type: nil, Body: nil}).body != nil {
 		t.Error("funcBody accepted a func literal without a body")
 	}
 }

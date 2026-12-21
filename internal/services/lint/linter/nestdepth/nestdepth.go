@@ -55,9 +55,7 @@ func (c *checker) checkBlock(stmts []ast.Stmt, depth int) {
 
 func (c *checker) checkStmt(stmt ast.Stmt, depth int) {
 	if body := nestingBody(stmt); body != nil {
-		if nested, ok := c.deeper(stmt.Pos(), depth); ok {
-			c.checkBlock(body.List, nested)
-		}
+		c.checkNested(stmt.Pos(), body, depth+1)
 	}
 	switch stmt := stmt.(type) {
 	case *ast.IfStmt:
@@ -75,13 +73,12 @@ func (c *checker) checkStmt(stmt ast.Stmt, depth int) {
 	}
 }
 
-func (c *checker) deeper(pos token.Pos, depth int) (int, bool) {
-	nested := depth + 1
-	if nested > c.maxDepth {
-		c.report(pos, nested)
-		return nested, false
+func (c *checker) checkNested(pos token.Pos, body *ast.BlockStmt, depth int) {
+	if depth > c.maxDepth {
+		c.report(pos, depth)
+		return
 	}
-	return nested, true
+	c.checkBlock(body.List, depth)
 }
 
 func (c *checker) report(pos token.Pos, depth int) {

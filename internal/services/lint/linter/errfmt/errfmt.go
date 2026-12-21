@@ -17,8 +17,12 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 	var diags []analysis.Diagnostic
 
 	ast.Inspect(file, func(node ast.Node) bool {
-		lit, val, ok := errorStringArg(node)
-		if !ok {
+		lit := errorStringArg(node)
+		if lit == nil {
+			return true
+		}
+		val, err := strconv.Unquote(lit.Value)
+		if err != nil || len(val) == 0 {
 			return true
 		}
 		line := fset.Position(lit.Pos()).Line
@@ -35,20 +39,16 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 	return diags
 }
 
-func errorStringArg(node ast.Node) (*ast.BasicLit, string, bool) {
+func errorStringArg(node ast.Node) *ast.BasicLit {
 	call, ok := node.(*ast.CallExpr)
 	if !ok || !isErrorCall(call) || len(call.Args) == 0 {
-		return nil, "", false
+		return nil
 	}
 	lit, ok := call.Args[0].(*ast.BasicLit)
 	if !ok || lit.Kind != token.STRING {
-		return nil, "", false
+		return nil
 	}
-	val, err := strconv.Unquote(lit.Value)
-	if err != nil || len(val) == 0 {
-		return nil, "", false
-	}
-	return lit, val, true
+	return lit
 }
 
 func isErrorCall(call *ast.CallExpr) bool {

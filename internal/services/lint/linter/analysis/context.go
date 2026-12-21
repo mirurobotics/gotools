@@ -7,6 +7,6 @@ func ContextPkgName(file *ast.File) string { return PkgImportName(file, "context
 
 // IsContextType checks if an expression refers to context.Context.
 func IsContextType(expr ast.Expr, ctxPkg string) bool {
-	name, isPtr := QualifiedTypeName(expr, ctxPkg)
-	return !isPtr && name == "Context"
+	typ := QualifiedTypeName(expr, ctxPkg)
+	return !typ.IsPtr && typ.Name == "Context"
 }

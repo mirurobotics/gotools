@@ -35,7 +35,8 @@ func f() {
 	)
 }
 `
-	fset, calls := parseCalls(t, src)
+	fset := token.NewFileSet()
+	calls := parseCalls(t, fset, src)
 	candidates := []Candidate{callCandidate(calls[0], "foo(1, 2)")}
 	got := string(Fix(fset, []byte(src), candidates))
 	want := `package foo
@@ -61,7 +62,8 @@ func f() {
 	)
 }
 `
-	fset, calls := parseCalls(t, src)
+	fset := token.NewFileSet()
+	calls := parseCalls(t, fset, src)
 	candidates := []Candidate{
 		callCandidate(calls[0], "a(1)"),
 		callCandidate(calls[1], "b(2)"),
@@ -88,7 +90,8 @@ func f() {
 	)
 }
 `
-	fset, calls := parseCalls(t, src)
+	fset := token.NewFileSet()
+	calls := parseCalls(t, fset, src)
 	outer, inner := calls[0], calls[1]
 	candidates := []Candidate{
 		callCandidate(outer, "outer(inner(1, 2))"),
@@ -104,7 +107,8 @@ func f() {
 }
 
 func TestCheckCandidates_WithCandidates(t *testing.T) {
-	fset, calls := parseCalls(t, "package foo\n\nfunc f() {\n\tfoo(\n\t\t1,\n\t)\n}\n")
+	fset := token.NewFileSet()
+	calls := parseCalls(t, fset, "package foo\n\nfunc f() {\n\tfoo(\n\t\t1,\n\t)\n}\n")
 	msg := "test message"
 	candidates := []Candidate{callCandidate(calls[0], "foo(1)")}
 	diags := CheckCandidates(fset, "test.go", candidates, msg)
@@ -119,9 +123,8 @@ func TestCheckCandidates_WithCandidates(t *testing.T) {
 	}
 }
 
-func parseCalls(t *testing.T, src string) (*token.FileSet, []*ast.CallExpr) {
+func parseCalls(t *testing.T, fset *token.FileSet, src string) []*ast.CallExpr {
 	t.Helper()
-	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "test.go", src, parser.ParseComments)
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +136,7 @@ func parseCalls(t *testing.T, src string) (*token.FileSet, []*ast.CallExpr) {
 		}
 		return true
 	})
-	return fset, calls
+	return calls
 }
 
 func callCandidate(call *ast.CallExpr, collapsed string) Candidate {
