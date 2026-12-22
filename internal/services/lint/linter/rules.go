@@ -23,6 +23,7 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/funclen"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/funcorder"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/funcsig"
+	"github.com/mirurobotics/gotools/internal/services/lint/linter/genericname"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/importalias"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/linelen"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/mutableglobal"
@@ -82,6 +83,7 @@ const (
 	RuleFieldAssert   Rule = "fieldassert"
 	RuleVarName       Rule = "varname"
 	RuleNameLen       Rule = "namelen"
+	RuleGenericName   Rule = "genericname"
 )
 
 // Config holds linter configuration.
@@ -125,6 +127,7 @@ func AllRules() []Rule {
 		RuleMutableGlobal, RuleImportAlias, RuleBgCtx, RuleTempDir, RuleTestSkip,
 		RuleErrMsgAssert, RuleStdJSON, RuleRetVals,
 		RuleTodoIssue, RuleExprWrap, RuleFieldAssert, RuleVarName, RuleNameLen,
+		RuleGenericName,
 		RuleFuncComment, RuleDocLen, RuleStrayComment, RulePrivDoc,
 		RuleDocRestate, RuleCommentedCode,
 		RuleImports, RuleCollapse, RuleFuncSig, RuleFuncInline, RuleFuncOrder,
@@ -237,6 +240,9 @@ func ruleCheckers(cfg Config) []ruleEntry {
 		}},
 		{RuleNameLen, false, func(input checkInput) []analysis.Diagnostic {
 			return namelen.Check(input.fset, input.path, input.f)
+		}},
+		{RuleGenericName, false, func(input checkInput) []analysis.Diagnostic {
+			return genericname.Check(input.fset, input.path, input.f)
 		}},
 		{RuleFuncComment, false, func(input checkInput) []analysis.Diagnostic {
 			return funccomment.Check(input.fset, input.path, input.f)
