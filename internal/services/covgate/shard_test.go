@@ -9,7 +9,7 @@ import (
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
-func TestSelectShard(t *testing.T) {
+func TestShard_Pick(t *testing.T) {
 	tests := []struct {
 		name  string
 		shard string
@@ -23,13 +23,13 @@ func TestSelectShard(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			items := buildWorkItems([]string{"a", "b", "c"}, []string{"d", "e"})
-			selected, err := selectShard(items, tc.shard)
+			share, err := parseShard(tc.shard)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
+			items := buildWorkItems([]string{"a", "b", "c"}, []string{"d", "e"})
 			var got []string
-			for _, item := range selected {
+			for _, item := range share.pick(items) {
 				got = append(got, item.pkg)
 			}
 			if !slices.Equal(got, tc.want) {
@@ -39,10 +39,10 @@ func TestSelectShard(t *testing.T) {
 	}
 }
 
-func TestSelectShard_Invalid(t *testing.T) {
-	for _, shard := range []string{"1", "a/2", "1/b", "0/2", "3/2", "1/0", "1/2/3"} {
-		t.Run(shard, func(t *testing.T) {
-			_, err := selectShard(nil, shard)
+func TestParseShard_Invalid(t *testing.T) {
+	for _, text := range []string{"1", "a/2", "1/b", "0/2", "3/2", "1/0", "1/2/3"} {
+		t.Run(text, func(t *testing.T) {
+			_, err := parseShard(text)
 			if err == nil || !strings.Contains(err.Error(), "invalid shard") {
 				t.Errorf("error = %v, want invalid shard", err)
 			}
@@ -82,4 +82,29 @@ func TestRun_Shard(t *testing.T) {
 			t.Fatal("expected an error")
 		}
 	})
+}
+
+func TestRun_Shard_OrphanTests(t *testing.T) {
+	testutil.MakePkgDir(t, "internal/foo")
+	job := orphanRunner(func([]string) ([]byte, error) { return nil, nil })
+
+	var buf bytes.Buffer
+	for _, text := range []string{"1/2", "2/2"} {
+		//nolint:exhaustruct // test uses partial initialization
+		err := job.run(Opts{
+			Out:              &buf,
+			DefaultThreshold: 80.0,
+			SrcPrefix:        "internal",
+			TestDir:          "./tests",
+			Shard:            text,
+		})
+		if err != nil {
+			t.Fatalf("shard %s: unexpected error: %v", text, err)
+		}
+	}
+
+	testutil.AssertRowsOnce(t, buf.String(), "internal/foo", "tests/bar")
+	if strings.Contains(buf.String(), "tests/foo") {
+		t.Errorf("claimed test package ran as an orphan:\n%s", buf.String())
+	}
 }

@@ -61,6 +61,10 @@ func (r *runner) run(opts Opts) error {
 		opts.Out = os.Stdout
 	}
 	out := opts.Out
+	share, err := parseShard(opts.Shard)
+	if err != nil {
+		return err
+	}
 
 	_, _ = fmt.Fprintf(
 		out, "Checking per-package coverage "+
@@ -73,7 +77,8 @@ func (r *runner) run(opts Opts) error {
 		return err
 	}
 
-	r.table.WriteHeader(out, len(found.items))
+	items := share.pick(found.items)
+	r.table.WriteHeader(out, len(items))
 
 	ctx := checkPackageCtx{
 		module:             found.module,
@@ -85,7 +90,7 @@ func (r *runner) run(opts Opts) error {
 	}
 
 	start := time.Now()
-	results := r.runPackages(found.items, ctx, out)
+	results := r.runPackages(items, ctx, out)
 	wallTime := time.Since(start)
 	return r.printResults(out, results, wallTime)
 }
@@ -106,11 +111,7 @@ func (r *runner) discover(opts Opts) (discovery, error) {
 		return discovery{}, err
 	}
 
-	items, err := selectShard(buildWorkItems(pkgs, orphans), opts.Shard)
-	if err != nil {
-		return discovery{}, err
-	}
-	return discovery{module: module, items: items}, nil
+	return discovery{module: module, items: buildWorkItems(pkgs, orphans)}, nil
 }
 
 func (r *runner) findOrphanTests(

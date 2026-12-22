@@ -6,20 +6,30 @@ import (
 	"strings"
 )
 
-func selectShard(items []workItem, shard string) ([]workItem, error) {
-	if shard == "" {
-		return items, nil
+type shard struct {
+	index int
+	count int
+}
+
+func parseShard(text string) (shard, error) {
+	if text == "" {
+		return shard{index: 1, count: 1}, nil
 	}
-	indexText, countText, _ := strings.Cut(shard, "/")
+	indexText, countText, _ := strings.Cut(text, "/")
 	index, indexErr := strconv.Atoi(indexText)
 	count, countErr := strconv.Atoi(countText)
 	if indexErr != nil || countErr != nil || index < 1 || index > count {
-		return nil, fmt.Errorf("invalid shard %q: want index/count, such as 1/2", shard)
+		return shard{}, fmt.Errorf(
+			"invalid shard %q: want index/count, such as 1/2", text,
+		)
 	}
+	return shard{index: index, count: count}, nil
+}
 
-	selected := make([]workItem, 0, len(items)/count+1)
-	for i := index - 1; i < len(items); i += count {
-		selected = append(selected, items[i])
+func (s shard) pick(items []workItem) []workItem {
+	picked := make([]workItem, 0, len(items)/s.count+1)
+	for i := s.index - 1; i < len(items); i += s.count {
+		picked = append(picked, items[i])
 	}
-	return selected, nil
+	return picked
 }
