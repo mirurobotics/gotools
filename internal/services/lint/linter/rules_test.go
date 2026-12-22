@@ -123,3 +123,30 @@ func TestRun_ExcludeFilter_SkipFileLen(t *testing.T) {
 		t.Fatalf("expected 0 diagnostics with filelen excluded, got %d", got.Diags)
 	}
 }
+
+func TestRun_ExcludeFilter_GenericName(t *testing.T) {
+	tests := []struct {
+		name      string
+		cfg       Config
+		wantDiags int
+	}{
+		{"included", defaultCfg(), 1},
+		{"excluded", cfgExcluding(RuleGenericName), 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeFile(t, filepath.Join(dir, "hash.go"), "package utils\n")
+			if err := ValidateExclusions(tc.cfg.Exclude); err != nil {
+				t.Fatal(err)
+			}
+			got, err := Run(dir, false, tc.cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Diags != tc.wantDiags {
+				t.Errorf("Diags = %d, want %d", got.Diags, tc.wantDiags)
+			}
+		})
+	}
+}
