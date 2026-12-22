@@ -38,6 +38,10 @@ func bindCovgatePackageFlags(flags *pflag.FlagSet, opts *covgate.Opts) {
 		&opts.Packages, "packages", "./...", "Go package pattern for go list",
 	)
 	bindLayoutFlags(flags, &opts.SrcPrefix, &opts.TestDir)
+	flags.StringVar(
+		&opts.Shard, "shard", "",
+		"run only one share of the packages, such as 1/2 (empty = all)",
+	)
 }
 
 func bindCovgateThresholdFlags(flags *pflag.FlagSet, opts *covgate.Opts) {

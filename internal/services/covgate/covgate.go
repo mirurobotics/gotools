@@ -20,6 +20,7 @@ type Opts struct {
 	DefaultThreshold   float64
 	TightnessEnabled   bool
 	TightnessTolerance float64
+	Shard              string
 	Out                io.Writer
 }
 
@@ -105,7 +106,11 @@ func (r *runner) discover(opts Opts) (discovery, error) {
 		return discovery{}, err
 	}
 
-	return discovery{module: module, items: buildWorkItems(pkgs, orphans)}, nil
+	items, err := selectShard(buildWorkItems(pkgs, orphans), opts.Shard)
+	if err != nil {
+		return discovery{}, err
+	}
+	return discovery{module: module, items: items}, nil
 }
 
 func (r *runner) findOrphanTests(
