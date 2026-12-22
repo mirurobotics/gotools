@@ -11,6 +11,14 @@ type shard struct {
 	count int
 }
 
+func (s shard) pick(items []workItem) []workItem {
+	picked := make([]workItem, 0, len(items)/s.count+1)
+	for i := s.index - 1; i < len(items); i += s.count {
+		picked = append(picked, items[i])
+	}
+	return picked
+}
+
 func parseShard(text string) (shard, error) {
 	if text == "" {
 		return shard{index: 1, count: 1}, nil
@@ -24,12 +32,4 @@ func parseShard(text string) (shard, error) {
 		)
 	}
 	return shard{index: index, count: count}, nil
-}
-
-func (s shard) pick(items []workItem) []workItem {
-	picked := make([]workItem, 0, len(items)/s.count+1)
-	for i := s.index - 1; i < len(items); i += s.count {
-		picked = append(picked, items[i])
-	}
-	return picked
 }
