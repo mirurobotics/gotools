@@ -14,9 +14,6 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 	if !isGeneric(strings.TrimSuffix(name, "_test")) {
 		return nil
 	}
-	if analysis.HasPackageNolint(fset, file, "genericname") {
-		return nil
-	}
 	pos := fset.Position(file.Name.Pos())
 	return []analysis.Diagnostic{{
 		File: filename,
