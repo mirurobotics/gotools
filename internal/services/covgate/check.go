@@ -1,7 +1,9 @@
 package covgate
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"time"
 
@@ -84,21 +86,20 @@ func findRequirement(
 	if score, ok := policy.BelowMin[relPkg]; ok {
 		return requirement{score, fromBelowMin}, nil
 	}
-	threshold, err := gocover.GetThreshold("./"+relPkg, policy.Min)
+	percent, err := gocover.LookupThreshold("./" + relPkg)
+	if errors.Is(err, fs.ErrNotExist) {
+		return requirement{policy.Min, fromMinCoverage}, nil
+	}
 	if err != nil {
 		return requirement{}, err
 	}
-	if !threshold.Explicit {
-		return requirement{policy.Min, fromMinCoverage}, nil
-	}
-	meetsMin := threshold.Percent >= policy.Min
-	if !meetsMin {
+	if percent < policy.Min {
 		return requirement{}, fmt.Errorf(
 			".covgate %.1f is below min_coverage %.1f; raise it or delete it",
-			threshold.Percent, policy.Min,
+			percent, policy.Min,
 		)
 	}
-	return requirement{threshold.Percent, fromCovgateFile}, nil
+	return requirement{percent, fromCovgateFile}, nil
 }
 
 func thresholdFailedResult(relPkg string, err error) checkResult {

@@ -10,22 +10,22 @@ import (
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
-func TestGetThreshold(t *testing.T) {
+func TestLookupThreshold(t *testing.T) {
 	dir := t.TempDir()
 
 	tests := []struct {
 		name    string
 		content string
 		exists  bool
-		want    Threshold
+		want    float64
 		wantErr bool
 	}{
-		{"valid", "95.5\n", true, Threshold{Percent: 95.5, Explicit: true}, false},
-		{"zero", "0\n", true, Threshold{Percent: 0.0, Explicit: true}, false},
-		{"missing file", "", false, Threshold{Percent: 80.0, Explicit: false}, false},
-		{"empty file", "", true, Threshold{Percent: 0, Explicit: false}, true},
-		{"malformed", "8O.5\n", true, Threshold{Percent: 0, Explicit: false}, true},
-		{"hundred", "100.0\n", true, Threshold{Percent: 100.0, Explicit: true}, false},
+		{"valid", "95.5\n", true, 95.5, false},
+		{"zero", "0\n", true, 0.0, false},
+		{"missing file", "", false, 0, true},
+		{"empty file", "", true, 0, true},
+		{"malformed", "8O.5\n", true, 0, true},
+		{"hundred", "100.0\n", true, 100.0, false},
 	}
 
 	for _, tc := range tests {
@@ -40,12 +40,12 @@ func TestGetThreshold(t *testing.T) {
 				_ = os.WriteFile(covFile, []byte(tc.content), 0o644)
 			}
 
-			got, err := GetThreshold(pkgDir, 80.0)
+			got, err := LookupThreshold(pkgDir)
 			if (err != nil) != tc.wantErr {
-				t.Fatalf("GetThreshold() error = %v, wantErr %v", err, tc.wantErr)
+				t.Fatalf("LookupThreshold() error = %v, wantErr %v", err, tc.wantErr)
 			}
 			if got != tc.want {
-				t.Errorf("GetThreshold() = %+v, want %+v", got, tc.want)
+				t.Errorf("LookupThreshold() = %v, want %v", got, tc.want)
 			}
 		})
 	}

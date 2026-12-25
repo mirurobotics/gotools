@@ -19,6 +19,7 @@ type Opts struct {
 	SrcPrefix          string
 	TestDir            string
 	Policy             repoconfig.CoveragePolicy
+	BaseRef            string
 	TightnessEnabled   bool
 	TightnessTolerance float64
 	Out                io.Writer
@@ -69,6 +70,9 @@ func (r *runner) run(opts Opts) error {
 	)
 
 	if err := validateListedPackages(opts.Policy); err != nil {
+		return err
+	}
+	if err := compareWithBase(opts.Policy, opts.BaseRef); err != nil {
 		return err
 	}
 	found, err := r.discover(opts)

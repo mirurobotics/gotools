@@ -3,10 +3,8 @@ package gocover
 import (
 	"bufio"
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -69,23 +67,6 @@ func NonEmptyLines(text string) []string {
 	return lines
 }
 
-type Threshold struct {
-	Percent  float64
-	Explicit bool
-}
-
-// GetThreshold reads the .covgate threshold, or the default when the file is missing.
-func GetThreshold(pkgDir string, defaultThreshold float64) (Threshold, error) {
-	percent, err := LookupThreshold(pkgDir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return Threshold{Percent: defaultThreshold, Explicit: false}, nil
-	}
-	if err != nil {
-		return Threshold{}, err
-	}
-	return Threshold{Percent: percent, Explicit: true}, nil
-}
-
 // LookupThreshold reads the coverage threshold from a .covgate file.
 func LookupThreshold(pkgDir string) (float64, error) {
 	covFile := filepath.Join(pkgDir, ".covgate")
@@ -94,10 +75,15 @@ func LookupThreshold(pkgDir string) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
+	return ParseThreshold(covFile, data)
+}
+
+// ParseThreshold parses the content of the .covgate file at path.
+func ParseThreshold(path string, data []byte) (float64, error) {
 	line := strings.TrimSpace(strings.Split(string(data), "\n")[0])
 	val, err := strconv.ParseFloat(line, 64)
 	if err != nil {
-		return 0, fmt.Errorf("parse %s: %w", covFile, err)
+		return 0, fmt.Errorf("parse %s: %w", path, err)
 	}
 	return val, nil
 }
