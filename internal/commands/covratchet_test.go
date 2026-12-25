@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/testutil"
@@ -56,6 +57,14 @@ func TestNewCovratchetCommand_AppliesMinCoverage(t *testing.T) {
 	}
 	if _, err := os.Stat("mypkg/.covgate"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("package under the minimum: stat .covgate = %v, want no file", err)
+	}
+	tooLow := []byte("min_coverage: 50\n")
+	if err := os.WriteFile("gotools.yaml", tooLow, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := cmd.RunE(cmd, nil)
+	if err == nil || !strings.Contains(err.Error(), "min_coverage") {
+		t.Errorf("min_coverage under 80: err = %v, want it named", err)
 	}
 }
 

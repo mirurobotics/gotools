@@ -126,7 +126,7 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 	if measured.Coverage < ctx.policy.Min && !isListed {
 		return belowMinResult(measured.Coverage, ctx.policy.Min, relPkg)
 	}
-	return writeCovgate(pkgDir+"/.covgate", "NEW", "\u2014", measured.Coverage, relPkg)
+	return raiseCovgate(pkgDir+"/.covgate", "NEW", "\u2014", measured.Coverage, relPkg)
 }
 
 func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
@@ -163,18 +163,16 @@ func ratchetExisting(
 ) ratchetResult {
 	previous := fmt.Sprintf("%.1f%%", current)
 	if actual > current {
-		return writeCovgate(covgateFile, "UP", previous, actual, relPkg)
+		return raiseCovgate(covgateFile, "UP", previous, actual, relPkg)
 	}
 	line := fmt.Sprintf("%-6s  %8s  %7.1f%%  %s\n", "OK", previous, actual, relPkg)
 	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }
 
-func writeCovgate(
+func raiseCovgate(
 	path, status, previous string, actual float64, relPkg string,
 ) ratchetResult {
-	content := fmt.Sprintf("%.1f\n", actual)
-	//nolint:gosec // G306: intentional 0644
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	if err := writeCovgate(path, actual); err != nil {
 		line := fmt.Sprintf(
 			"%-6s  %8s  %7.1f%%  %s (%v)\n", "FAIL", previous, actual, relPkg, err,
 		)
@@ -184,10 +182,8 @@ func writeCovgate(
 	return ratchetResult{output: line, updated: 1, unchanged: 0, failed: 0}
 }
 
-func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
-	line := fmt.Sprintf(
-		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
-		"SKIP", "\u2014", actual, relPkg, minCoverage,
-	)
-	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
+func writeCovgate(path string, coverage float64) error {
+	content := fmt.Sprintf("%.1f\n", coverage)
+	//nolint:gosec // G306: intentional 0644
+	return os.WriteFile(path, []byte(content), 0o644)
 }
