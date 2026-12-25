@@ -104,25 +104,25 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 	current, err := gocover.LookupThreshold(pkgDir)
 	isNew := errors.Is(err, fs.ErrNotExist)
 	if err != nil && !isNew {
-		line := fmt.Sprintf(
-			"%-6s  %8s  %8s  %s (%v)\n", "FAIL", "\u2014", "\u2014", relPkg, err,
-		)
-		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
+		return failedResult(relPkg, err)
 	}
 	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
 	measured, err := r.measure(pkg, testPaths)
 	if err != nil {
-		line := fmt.Sprintf("%-6s  %8s  %8s  %s\n", "FAIL", "\u2014", "\u2014", relPkg)
-		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
+		return failedResult(relPkg, err)
 	}
 
-	if measured.Coverage < ctx.minCoverage {
-		return belowMinResult(measured.Coverage, ctx.minCoverage, relPkg)
-	}
+	status, previous := "NEW", "\u2014"
 	if !isNew {
-		return ratchetExisting(pkgDir+"/.covgate", current, measured.Coverage, relPkg)
+		status, previous = "UP", fmt.Sprintf("%.1f%%", current)
 	}
-	return raiseCovgate(pkgDir+"/.covgate", "NEW", "\u2014", measured.Coverage, relPkg)
+	switch {
+	case measured.Coverage < ctx.minCoverage:
+		return belowMinResult(previous, measured.Coverage, ctx.minCoverage, relPkg)
+	case !isNew && measured.Coverage <= current:
+		return unchangedResult(previous, measured.Coverage, relPkg)
+	}
+	return raiseCovgate(pkgDir+"/.covgate", status, previous, measured.Coverage, relPkg)
 }
 
 func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
@@ -145,21 +145,24 @@ func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
 	return nil
 }
 
-func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
+func failedResult(relPkg string, err error) ratchetResult {
+	line := fmt.Sprintf(
+		"%-6s  %8s  %8s  %s (%v)\n", "FAIL", "\u2014", "\u2014", relPkg, err,
+	)
+	return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
+}
+
+func belowMinResult(
+	previous string, actual, minCoverage float64, relPkg string,
+) ratchetResult {
 	line := fmt.Sprintf(
 		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
-		"SKIP", "\u2014", actual, relPkg, minCoverage,
+		"SKIP", previous, actual, relPkg, minCoverage,
 	)
 	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }
 
-func ratchetExisting(
-	covgateFile string, current, actual float64, relPkg string,
-) ratchetResult {
-	previous := fmt.Sprintf("%.1f%%", current)
-	if actual > current {
-		return raiseCovgate(covgateFile, "UP", previous, actual, relPkg)
-	}
+func unchangedResult(previous string, actual float64, relPkg string) ratchetResult {
 	line := fmt.Sprintf("%-6s  %8s  %7.1f%%  %s\n", "OK", previous, actual, relPkg)
 	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }
