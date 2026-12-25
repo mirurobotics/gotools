@@ -48,16 +48,8 @@ func TestNewCovratchetCommand_NoDefaultThreshold(t *testing.T) {
 }
 
 func TestNewCovratchetCommand_AppliesMinCoverage(t *testing.T) {
-	testutil.WriteTestModule(t, "package mypkg
-
-func F() int { return 1 }
-",
-		"package mypkg
-
-import "testing"
-
-func TestNothing(*testing.T) {}
-")
+	testutil.WriteTestModule(t, "package mypkg\n\nfunc F() int { return 1 }\n",
+		"package mypkg\n\nimport \"testing\"\n\nfunc TestNothing(*testing.T) {}\n")
 	cmd := NewCovratchetCommand()
 	if err := cmd.RunE(cmd, nil); err != nil {
 		t.Fatal(err)
