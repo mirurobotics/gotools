@@ -118,7 +118,7 @@ func TestRatchetPackage_New_BelowMin(t *testing.T) {
 	}
 }
 
-func TestRatchetPackage_Up_BelowMin(t *testing.T) {
+func TestRatchetPackage_Existing_BelowMin(t *testing.T) {
 	dir := testutil.MakePkgDir(t, pkgRel)
 	testutil.WriteCovgateFile(t, dir, "50.0\n")
 
@@ -126,8 +126,11 @@ func TestRatchetPackage_Up_BelowMin(t *testing.T) {
 	run := runner{measure: fakeMeasure(60.0)}
 
 	res := run.ratchetPackage(pkgName, ctx80())
-	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
-		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
+	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
+		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
+	}
+	if current, err := gocover.LookupThreshold(dir); err != nil || current != 50 {
+		t.Errorf("LookupThreshold() = %v, %v, want 50", current, err)
 	}
 }
 
