@@ -1,13 +1,12 @@
 min_coverage: 90
-coverage_exempt:
-  internal/services/lint/linter/linttest: only holds test helpers
-  internal/testutil: only holds test helpers
 coverage_below_min:
   internal/commands: 71.6
   internal/services/coverage: 17.9
   internal/services/deps: 64.7
   internal/services/gotest: 35.7
   internal/services/lint: 73.3
+  internal/services/lint/linter/linttest: 0.0
+  internal/testutil: 0.0
 lint:
   paths: internal
   exclude: nofmt,bgctx,tempdir,errmsgassert,stdjson
