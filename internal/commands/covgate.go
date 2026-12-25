@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/mirurobotics/gotools/internal/services/covgate"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -19,8 +20,16 @@ func NewCovgateCommand() *cobra.Command {
 		Short: "Check per-package coverage thresholds",
 		Long: "Discovers .covgate files, runs tests " +
 			"with coverage instrumentation, and checks " +
-			"per-package coverage against thresholds.",
+			"per-package coverage against thresholds. " +
+			"Packages without a .covgate must meet min_coverage from " +
+			repoconfig.FileName + ", unless listed there in " +
+			"coverage_exempt or coverage_below_min.",
 		RunE: func(_ *cobra.Command, _ []string) error {
+			cfg, err := repoconfig.Load(".")
+			if err != nil {
+				return err
+			}
+			opts.Policy = cfg.Coverage
 			opts.Out = os.Stdout
 			return covgate.Run(opts)
 		},
@@ -41,10 +50,6 @@ func bindCovgatePackageFlags(flags *pflag.FlagSet, opts *covgate.Opts) {
 }
 
 func bindCovgateThresholdFlags(flags *pflag.FlagSet, opts *covgate.Opts) {
-	flags.Float64Var(
-		&opts.DefaultThreshold, "default-threshold", 100.0,
-		"fallback threshold when no .covgate exists",
-	)
 	flags.BoolVar(
 		&opts.TightnessEnabled, "tightness", true,
 		"fail when required threshold lags actual coverage "+
