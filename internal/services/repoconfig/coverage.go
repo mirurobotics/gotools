@@ -2,11 +2,6 @@ package repoconfig
 
 import (
 	"fmt"
-	"io/fs"
-	"maps"
-	"os"
-	"path/filepath"
-	"slices"
 	"strings"
 )
 
@@ -42,27 +37,6 @@ func (p CoveragePolicy) validate() error {
 				"coverage_below_min: %s: %v is not between 0 and min_coverage %v",
 				pkg, score, p.Min,
 			)
-		}
-	}
-	return nil
-}
-
-func (p CoveragePolicy) validatePackageDirs(root string) error {
-	listed := slices.Concat(
-		slices.Collect(maps.Keys(p.Exempt)), slices.Collect(maps.Keys(p.BelowMin)),
-	)
-	for _, pkg := range listed {
-		if !fs.ValidPath(pkg) {
-			return fmt.Errorf(
-				"%s: want a package path relative to the module, without ./", pkg,
-			)
-		}
-		dir := filepath.Join(root, pkg)
-		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			return fmt.Errorf("%s: package directory not found", pkg)
-		}
-		if _, err := os.Lstat(filepath.Join(dir, ".covgate")); err == nil {
-			return fmt.Errorf("%s: delete its .covgate or its entry here", pkg)
 		}
 	}
 	return nil

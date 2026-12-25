@@ -68,6 +68,9 @@ func (r *runner) run(opts Opts) error {
 		opts.Policy.Min,
 	)
 
+	if err := validateListedPackages(opts.Policy); err != nil {
+		return err
+	}
 	found, err := r.discover(opts)
 	if err != nil {
 		return err

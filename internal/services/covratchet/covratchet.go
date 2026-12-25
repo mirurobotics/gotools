@@ -1,12 +1,9 @@
 package covratchet
 
 import (
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -78,7 +75,7 @@ func (r *runner) run(opts Opts) error {
 	if err != nil {
 		return err
 	}
-	pkgs = keepWithCovgate(pkgs, module)
+
 	r.table.WriteHeader(out, len(pkgs))
 	ctx := ratchetCtx{
 		module:    module,
@@ -113,6 +110,10 @@ func (r *runner) ratchetPackage(pkg, module, srcPrefix, testDir string) ratchetR
 		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 	}
 
+	if current == "" {
+		return writeNewCovgate(covgateFile, measured.Coverage, relPkg)
+	}
+
 	return ratchetExisting(covgateFile, current, measured.Coverage, relPkg)
 }
 
@@ -136,13 +137,6 @@ func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
 	return nil
 }
 
-func keepWithCovgate(pkgs []string, module string) []string {
-	return slices.DeleteFunc(pkgs, func(pkg string) bool {
-		_, err := os.Stat("./" + gocover.RelPkg(pkg, module) + "/.covgate")
-		return errors.Is(err, fs.ErrNotExist)
-	})
-}
-
 func readCovgate(path string) string {
 	//nolint:gosec // G304: trusted file path
 	data, err := os.ReadFile(path)
@@ -150,6 +144,18 @@ func readCovgate(path string) string {
 		return ""
 	}
 	return strings.TrimSpace(strings.Split(string(data), "\n")[0])
+}
+
+func writeNewCovgate(covgateFile string, actual float64, relPkg string) ratchetResult {
+	if err := writeCovgate(covgateFile, actual); err != nil {
+		line := fmt.Sprintf(
+			"%-6s  %8s  %7.1f%%  %s (%v)\n",
+			"FAIL", "\u2014", actual, relPkg, err,
+		)
+		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
+	}
+	line := fmt.Sprintf("%-6s  %8s  %7.1f%%  %s\n", "NEW", "\u2014", actual, relPkg)
+	return ratchetResult{output: line, updated: 1, unchanged: 0, failed: 0}
 }
 
 func ratchetExisting(

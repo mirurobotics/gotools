@@ -24,14 +24,7 @@ func Load(dir string) (Config, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Config{}, fmt.Errorf("read %s: %w", path, err)
 	}
-	cfg, err := parse(path, data)
-	if err != nil {
-		return Config{}, err
-	}
-	if err := cfg.Coverage.validatePackageDirs(dir); err != nil {
-		return Config{}, fmt.Errorf("%s: %w", path, err)
-	}
-	return cfg, nil
+	return parse(path, data)
 }
 
 func parse(path string, data []byte) (Config, error) {

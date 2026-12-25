@@ -18,7 +18,6 @@ func TestCheckPackage_Loose_Fires(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          50.0,
 		tightnessEnabled:   true,
 		tightnessTolerance: 0.5,
 	})
@@ -46,7 +45,6 @@ func TestCheckPackage_Loose_WithinTolerance(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          50.0,
 		tightnessEnabled:   true,
 		tightnessTolerance: 0.5,
 	})
@@ -71,7 +69,6 @@ func TestCheckPackage_Loose_AtExactTolerance(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          50.0,
 		tightnessEnabled:   true,
 		tightnessTolerance: 0.5,
 	})
@@ -93,7 +90,6 @@ func TestCheckPackage_Loose_JustOverTolerance(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          50.0,
 		tightnessEnabled:   true,
 		tightnessTolerance: 0.5,
 	})
@@ -115,7 +111,6 @@ func TestCheckPackage_Loose_ZeroCoverageAllowed(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          50.0,
 		tightnessEnabled:   true,
 		tightnessTolerance: 0.5,
 	})
@@ -136,7 +131,6 @@ func TestCheckPackage_Loose_NoCovgateFile_UsesDefault(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          10.0,
 		tightnessEnabled:   true,
 		tightnessTolerance: 0.5,
 	})
@@ -158,7 +152,6 @@ func TestCheckPackage_Loose_Disabled(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          50.0,
 		tightnessEnabled:   false,
 		tightnessTolerance: 0.5,
 	})
@@ -180,7 +173,6 @@ func TestCheckPackage_CustomTolerance(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	res := run.checkPackage(pkgName, checkPackageCtx{
 		module:             modName,
-		threshold:          50.0,
 		tightnessEnabled:   true,
 		tightnessTolerance: 15.0,
 	})
@@ -209,7 +201,6 @@ func TestRun_LooseFailsOverall(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
 		Out:                &buf,
-		DefaultThreshold:   50.0,
 		TightnessEnabled:   true,
 		TightnessTolerance: 0.5,
 	})
@@ -220,7 +211,7 @@ func TestRun_LooseFailsOverall(t *testing.T) {
 	if !strings.Contains(out, "LOOSE") {
 		t.Errorf("output missing LOOSE: %s", out)
 	}
-	if !strings.Contains(out, "have loose .covgate thresholds") {
+	if !strings.Contains(out, "have loose coverage thresholds") {
 		t.Errorf("output missing updated error message: %s", out)
 	}
 }

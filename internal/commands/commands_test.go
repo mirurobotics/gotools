@@ -89,21 +89,21 @@ func TestApplyRepoConfig(t *testing.T) {
 		{
 			name: "missing file keeps defaults",
 			args: []string{"covgate"},
-			want: map[string]string{"default-threshold": "100", "packages": "./..."},
+			want: map[string]string{"tightness-tolerance": "0.5", "packages": "./..."},
 		},
 		{
 			name:   "section sets flag defaults",
-			config: "covgate:\n  default-threshold: 90\n  packages: ./cmd/...\n",
+			config: "covgate:\n  tightness-tolerance: 2\n  packages: ./cmd/...\n",
 			args:   []string{"covgate"},
 			want: map[string]string{
-				"default-threshold": "90", "packages": "./cmd/...",
+				"tightness-tolerance": "2", "packages": "./cmd/...",
 			},
 		},
 		{
 			name:   "command line wins",
-			config: "covgate:\n  default-threshold: 90\n",
-			args:   []string{"covgate", "--default-threshold", "85"},
-			want:   map[string]string{"default-threshold": "85"},
+			config: "covgate:\n  tightness-tolerance: 2\n",
+			args:   []string{"covgate", "--tightness-tolerance", "3"},
+			want:   map[string]string{"tightness-tolerance": "3"},
 		},
 		{
 			name:   "other sections are not applied",
@@ -155,9 +155,9 @@ func TestApplyRepoConfig(t *testing.T) {
 		},
 		{
 			name:    "invalid value",
-			config:  "covgate:\n  default-threshold: many\n",
+			config:  "covgate:\n  tightness-tolerance: many\n",
 			args:    []string{"covgate"},
-			wantErr: "gotools.yaml: covgate.default-threshold: invalid argument",
+			wantErr: "gotools.yaml: covgate.tightness-tolerance: invalid argument",
 		},
 		{
 			name:    "malformed file",

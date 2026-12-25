@@ -42,7 +42,7 @@ func runPkgs(t *testing.T, rels ...string) string {
 		table:          table(),
 	}
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf, DefaultThreshold: 80.0})
+	err := job.run(Opts{Out: &buf, Policy: min80()})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

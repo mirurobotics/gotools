@@ -2,7 +2,10 @@ package commands
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
 func TestNewCovgateCommand_Metadata(t *testing.T) {
@@ -21,10 +24,9 @@ func TestNewCovgateCommand_Metadata(t *testing.T) {
 
 func TestNewCovgateCommand_Flags(t *testing.T) {
 	assertFlagTypes(t, NewCovgateCommand().Flags(), map[string]string{
-		"packages":          "string",
-		"src-prefix":        "string",
-		"test-dir":          "string",
-		"default-threshold": "float64",
+		"packages":   "string",
+		"src-prefix": "string",
+		"test-dir":   "string",
 	})
 }
 
@@ -33,7 +35,17 @@ func TestNewCovgateCommand_FlagDefaults(t *testing.T) {
 	assertStringDefaults(t, flags, map[string]string{
 		"packages": "./...", "src-prefix": "pkg", "test-dir": "",
 	})
-	assertFloatDefaults(t, flags, map[string]float64{"default-threshold": 100.0})
+	assertFloatDefaults(t, flags, map[string]float64{"tightness-tolerance": 0.5})
+}
+
+func TestNewCovgateCommand_AppliesMinCoverage(t *testing.T) {
+	testutil.WriteTestModule(t, "package mypkg\n\nfunc F() int { return 1 }\n",
+		"package mypkg\n\nimport \"testing\"\n\nfunc TestNothing(*testing.T) {}\n")
+	cmd := NewCovgateCommand()
+	err := cmd.RunE(cmd, nil)
+	if err == nil || !strings.Contains(err.Error(), "coverage gate failed") {
+		t.Errorf("uncovered package: err = %v, want a failed gate", err)
+	}
 }
 
 func TestNewCovgateCommand_Help(t *testing.T) {
