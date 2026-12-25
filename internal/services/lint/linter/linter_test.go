@@ -180,7 +180,7 @@ func TestProcessFile_UnparseableSyntax(t *testing.T) {
 }
 
 func TestRun_SelfLint(t *testing.T) {
-	got, err := Run("..", false, cfgExcluding("tempdir", "errmsgassert"))
+	got, err := Run("..", false, cfgExcluding(RuleTempDir, RuleErrMsgAssert))
 	if err != nil {
 		t.Fatal(err)
 	}
