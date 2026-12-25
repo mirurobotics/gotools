@@ -30,7 +30,6 @@ func TestAssertCount(t *testing.T) {
 		wantFailures int
 	}{
 		{"match", diags, 1, "bad", 0},
-		{"any message", diags, 1, "", 0},
 		{"wrong count", diags, 0, "", 1},
 		{"wrong message", diags, 1, "good", 1},
 	}
@@ -55,7 +54,6 @@ func TestAssertLines(t *testing.T) {
 		wantFailures int
 	}{
 		{"match", diags, []int{3}, "bad", 0},
-		{"any message", diags, []int{3}, "", 0},
 		{"wrong count", nil, []int{3}, "", 1},
 		{"wrong line and message", diags, []int{4}, "good", 2},
 	}

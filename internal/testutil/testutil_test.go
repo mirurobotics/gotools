@@ -10,7 +10,6 @@ import (
 func TestMakePkgDir(t *testing.T) {
 	dir := MakePkgDir(t, "pkg/a")
 	WriteCovgateFile(t, dir, "80.0\n")
-
 	data, err := os.ReadFile(filepath.Join("pkg", "a", ".covgate"))
 	if err != nil {
 		t.Fatal(err)
@@ -74,12 +73,19 @@ func TestHasLineWith(t *testing.T) {
 
 func TestFakeTool(t *testing.T) {
 	FakeTool(t, "mytool", "echo \"ran $*\"\n")
-
 	out, err := exec.CommandContext(t.Context(), "mytool", "a", "b").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := string(out); got != "ran a b\n" {
 		t.Errorf("output = %q, want %q", got, "ran a b\n")
+	}
+}
+
+func TestRecordingTB(t *testing.T) {
+	recorder := &RecordingTB{TB: t, Failures: 0}
+	recorder.Fatalf("failed")
+	if recorder.Failures != 1 {
+		t.Errorf("failures = %d, want 1", recorder.Failures)
 	}
 }

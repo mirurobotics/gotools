@@ -40,18 +40,18 @@ func TestCommands_RunTools(t *testing.T) {
 }
 
 func TestCheckCommand_FailsOnViolations(t *testing.T) {
-	testutil.MakePkgDirs(t)
+	testutil.MakePkgDirs(t, "foo")
 	source := []byte("package foo\n\nfunc f() {\n\tg(\n\t\t1,\n\t)\n}\n")
-	if err := os.WriteFile("foo.go", source, 0o600); err != nil {
+	if err := os.WriteFile("foo/foo.go", source, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := execute("check --rule collapse"); err == nil {
+	if err := execute("check --path foo --rule collapse"); err == nil {
 		t.Error("expected error for a violation")
 	}
-	if err := execute("check --rule collapse --fix"); err != nil {
+	if err := execute("check --path foo --rule collapse --fix"); err != nil {
 		t.Errorf("fixed violation: %v", err)
 	}
-	if err := execute("check --rule nonexistent"); err == nil {
+	if err := execute("check --path foo --rule nonexistent"); err == nil {
 		t.Error("expected error for an unknown rule")
 	}
 }
