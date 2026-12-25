@@ -117,13 +117,14 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 	}
 
 	if !measured.HasStatements {
-		line := fmt.Sprintf(
-			"%-6s  %8s  %8s  %s (no statements)\n", "SKIP", "\u2014", "\u2014", relPkg,
-		)
-		return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
+		return noStatementsResult(relPkg)
 	}
 	if measured.Coverage < ctx.minCoverage {
-		return belowMinResult(measured.Coverage, ctx.minCoverage, relPkg)
+		previous := "\u2014"
+		if !isNew {
+			previous = fmt.Sprintf("%.1f%%", current)
+		}
+		return belowMinResult(previous, measured.Coverage, ctx.minCoverage, relPkg)
 	}
 	if !isNew {
 		return ratchetExisting(pkgDir+"/.covgate", current, measured.Coverage, relPkg)
@@ -151,10 +152,19 @@ func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
 	return nil
 }
 
-func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
+func noStatementsResult(relPkg string) ratchetResult {
+	line := fmt.Sprintf(
+		"%-6s  %8s  %8s  %s (no statements)\n", "SKIP", "\u2014", "\u2014", relPkg,
+	)
+	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
+}
+
+func belowMinResult(
+	previous string, actual, minCoverage float64, relPkg string,
+) ratchetResult {
 	line := fmt.Sprintf(
 		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
-		"SKIP", "\u2014", actual, relPkg, minCoverage,
+		"SKIP", previous, actual, relPkg, minCoverage,
 	)
 	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }

@@ -131,6 +131,9 @@ func TestRatchetPackage_Existing_BelowMin(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
 		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
 	}
+	if !strings.Contains(res.output, "SKIP       50.0%     60.0%") {
+		t.Errorf("missing previous score: %q", res.output)
+	}
 	if current, err := gocover.LookupThreshold(dir); err != nil || current != 50 {
 		t.Errorf("LookupThreshold() = %v, %v, want 50", current, err)
 	}
