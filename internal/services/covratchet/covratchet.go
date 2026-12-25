@@ -116,6 +116,12 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 	}
 
+	if !measured.HasStatements {
+		line := fmt.Sprintf(
+			"%-6s  %8s  %8s  %s (no statements)\n", "SKIP", "\u2014", "\u2014", relPkg,
+		)
+		return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
+	}
 	if !isNew {
 		return ratchetExisting(pkgDir+"/.covgate", current, measured.Coverage, relPkg)
 	}

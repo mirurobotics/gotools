@@ -116,6 +116,22 @@ func TestCheckPackage_DefaultThreshold(t *testing.T) {
 	}
 }
 
+func TestCheckPackage_NoStatements(t *testing.T) {
+	testutil.MakePkgDir(t, pkgRel)
+	for _, testErr := range []error{nil, fmt.Errorf("exit 1")} {
+		//nolint:exhaustruct // test uses partial initialization
+		run := runner{measure: func(string, []string) (gocover.Measurement, error) {
+			return gocover.Measurement{}, testErr
+		}}
+		//nolint:exhaustruct // test uses partial initialization
+		ctx := checkPackageCtx{module: modName, minCoverage: 80}
+		res := run.checkPackage(pkgName, ctx)
+		if res.passed != (testErr == nil) {
+			t.Errorf("test error %v: passed = %v", testErr, res.passed)
+		}
+	}
+}
+
 func TestCheckPackage_CovgateBelowMin(t *testing.T) {
 	testutil.WriteCovgateFile(t, testutil.MakePkgDir(t, pkgRel), "70.0\n")
 	//nolint:exhaustruct // test uses partial initialization
@@ -176,7 +192,7 @@ func TestRun_WithFailure(t *testing.T) {
 
 func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error) {
 	return func(string, []string) (gocover.Measurement, error) {
-		return gocover.Measurement{Coverage: cov, Output: nil}, nil
+		return gocover.Measurement{Coverage: cov, HasStatements: true, Output: nil}, nil
 	}
 }
 

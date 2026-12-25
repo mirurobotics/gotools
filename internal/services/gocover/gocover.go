@@ -125,8 +125,9 @@ func BuildTestPaths(pkg, relPkg, srcPrefix, testDir string) []string {
 }
 
 type Measurement struct {
-	Coverage float64
-	Output   []byte
+	Coverage      float64
+	HasStatements bool
+	Output        []byte
 }
 
 // Measure runs tests for pkg with coverage and returns the percentage and output.
@@ -155,11 +156,15 @@ func MeasureWithEnv(
 		testCmd.Env = append(testCmd.Env, extraEnv...)
 	}
 	output, testErr := testCmd.CombinedOutput()
-	measured := Measurement{Coverage: 0, Output: output}
+	measured := Measurement{Coverage: 0, HasStatements: false, Output: output}
 	if testErr != nil {
 		return measured, testErr
 	}
 
+	measured.HasStatements, err = dropGenerated(tmpPath, pkg)
+	if err != nil {
+		return measured, fmt.Errorf("drop generated files: %w", err)
+	}
 	coverage, coverErr := ExtractCoverage(tmpPath)
 	if coverErr != nil {
 		return measured, fmt.Errorf("extract coverage: %w", coverErr)

@@ -100,21 +100,23 @@ func TestRatchetPackage_New(t *testing.T) {
 	}
 }
 
-func TestRatchetPackage_New_BelowMin(t *testing.T) {
-	path := filepath.Join(testutil.MakePkgDir(t, pkgRel), ".covgate")
-
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{measure: fakeMeasure(79.9)}
-
-	res := run.ratchetPackage(pkgName, ctx80())
-	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
-		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "SKIP") {
-		t.Errorf("missing SKIP: %s", res.output)
-	}
-	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("stat .covgate = %v, want no file", err)
+func TestRatchetPackage_New_Skip(t *testing.T) {
+	for want, measured := range map[string]gocover.Measurement{
+		"below min_coverage": {Coverage: 79.9, HasStatements: true, Output: nil},
+		"no statements":      {Coverage: 0, HasStatements: false, Output: nil},
+	} {
+		path := filepath.Join(testutil.MakePkgDir(t, pkgRel), ".covgate")
+		//nolint:exhaustruct // test uses partial initialization
+		run := runner{measure: func(string, []string) (gocover.Measurement, error) {
+			return measured, nil
+		}}
+		res := run.ratchetPackage(pkgName, ctx80())
+		if res.unchanged != 1 || !strings.Contains(res.output, want) {
+			t.Errorf("%s: unchanged = %d: %s", want, res.unchanged, res.output)
+		}
+		if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: stat .covgate = %v, want no file", want, err)
+		}
 	}
 }
 
@@ -257,7 +259,7 @@ func TestRatchetPackage_Ok(t *testing.T) {
 
 func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error) {
 	return func(string, []string) (gocover.Measurement, error) {
-		return gocover.Measurement{Coverage: cov, Output: nil}, nil
+		return gocover.Measurement{Coverage: cov, HasStatements: true, Output: nil}, nil
 	}
 }
 
