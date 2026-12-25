@@ -2,7 +2,12 @@ package commands
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
+	"os"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
 func TestNewCovratchetCommand_Metadata(t *testing.T) {
@@ -39,6 +44,26 @@ func TestNewCovratchetCommand_NoDefaultThreshold(t *testing.T) {
 	flag := cmd.Flags().Lookup("default-threshold")
 	if flag != nil {
 		t.Error("covratchet should not have a default-threshold flag")
+	}
+}
+
+func TestNewCovratchetCommand_AppliesMinCoverage(t *testing.T) {
+	testutil.WriteTestModule(t, "package mypkg
+
+func F() int { return 1 }
+",
+		"package mypkg
+
+import "testing"
+
+func TestNothing(*testing.T) {}
+")
+	cmd := NewCovratchetCommand()
+	if err := cmd.RunE(cmd, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat("mypkg/.covgate"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("package under the minimum: stat .covgate = %v, want no file", err)
 	}
 }
 

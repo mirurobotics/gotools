@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -18,13 +19,20 @@ func TestRun_Success(t *testing.T) {
 	job := runner{
 		goModule: func() (string, error) { return modName, nil },
 		goListPackages: func(string) ([]string, error) {
-			return []string{modName + "/pkg/a", modName + "/pkg/ungated"}, nil
+			return []string{
+				modName + "/pkg/a", modName + "/pkg/exempt", modName + "/pkg/low",
+			}, nil
 		},
 		measure: fakeMeasure(90.0),
 	}
 
+	policy := repoconfig.CoveragePolicy{
+		Min:      80,
+		Exempt:   map[string]string{"pkg/exempt": "generated"},
+		BelowMin: map[string]float64{"pkg/low": 70},
+	}
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf})
+	err := job.run(Opts{Out: &buf, Policy: policy})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
