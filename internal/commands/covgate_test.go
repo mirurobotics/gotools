@@ -54,6 +54,13 @@ func TestNewCovgateCommand_AppliesMinCoverage(t *testing.T) {
 	if err := cmd.RunE(cmd, nil); err != nil {
 		t.Errorf("exempt package: %v", err)
 	}
+	tooLow := []byte("min_coverage: 50\n")
+	if err := os.WriteFile("gotools.yaml", tooLow, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.RunE(cmd, nil); err == nil {
+		t.Error("min_coverage under 80: expected error")
+	}
 }
 
 func TestNewCovgateCommand_Help(t *testing.T) {
