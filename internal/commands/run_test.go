@@ -63,7 +63,7 @@ func TestCommands_CoverageThresholds(t *testing.T) {
 	if err == nil {
 		t.Error("covgate: expected error for a loose .covgate")
 	}
-	testutil.AssertInOrder(t, out, "LOOSE", "100.0%", "90.0%", "mypkg")
+	testutil.AssertInOrder(t, out, "LOOSE", "90.0%", "mypkg", "update .covgate")
 	out, err = execute(t, "covratchet")
 	if err != nil {
 		t.Fatal(err)
