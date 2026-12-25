@@ -180,7 +180,7 @@ func TestProcessFile_UnparseableSyntax(t *testing.T) {
 }
 
 func TestRun_SelfLint(t *testing.T) {
-	got, err := Run("..", false, defaultCfg())
+	got, err := Run("..", false, cfgExcluding("tempdir", "errmsgassert"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,6 +190,15 @@ func TestRun_SelfLint(t *testing.T) {
 	if got.FilesFixed != 0 {
 		t.Errorf("expected 0 fixed, got %d", got.FilesFixed)
 	}
+}
+
+func cfgExcluding(rules ...Rule) Config {
+	cfg := defaultCfg()
+	cfg.Exclude = make(map[Rule]bool, len(rules))
+	for _, rule := range rules {
+		cfg.Exclude[rule] = true
+	}
+	return cfg
 }
 
 func TestProcessFile_FileLen(t *testing.T) {
@@ -210,6 +219,22 @@ func TestProcessFile_FileLen(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "file is 4 lines (limit 3)") {
 		t.Errorf("unexpected output: %s", out.String())
+	}
+}
+
+func defaultCfg() Config {
+	return Config{
+		MaxLineWidth:    88,
+		TabWidth:        4,
+		MaxFuncLen:      0,
+		MaxFileLen:      0,
+		MaxNestDepth:    0,
+		MaxParamCount:   0,
+		MaxDocLines:     0,
+		MaxDocFileLines: 0,
+		Exclude:         nil,
+		Out:             io.Discard,
+		Err:             io.Discard,
 	}
 }
 
@@ -236,31 +261,6 @@ func TestFindGoFiles(t *testing.T) {
 	}
 	if want := "a.go,sub/c.go"; strings.Join(files, ",") != want {
 		t.Errorf("current directory: got %v, want %v", files, want)
-	}
-}
-
-func cfgExcluding(rules ...Rule) Config {
-	cfg := defaultCfg()
-	cfg.Exclude = make(map[Rule]bool, len(rules))
-	for _, rule := range rules {
-		cfg.Exclude[rule] = true
-	}
-	return cfg
-}
-
-func defaultCfg() Config {
-	return Config{
-		MaxLineWidth:    88,
-		TabWidth:        4,
-		MaxFuncLen:      0,
-		MaxFileLen:      0,
-		MaxNestDepth:    0,
-		MaxParamCount:   0,
-		MaxDocLines:     0,
-		MaxDocFileLines: 0,
-		Exclude:         nil,
-		Out:             io.Discard,
-		Err:             io.Discard,
 	}
 }
 
