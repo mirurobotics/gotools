@@ -100,8 +100,9 @@ func TestNewTagCommand_SeparatesErrorsFromTags(t *testing.T) {
 		if err := cmd.Execute(); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
-		if out.String() != "v1.0.0\n" || !strings.Contains(errOut.String(), "boom") {
-			t.Errorf("%s: stdout = %q, stderr = %q", name, out.String(), errOut.String())
+		stdout, stderr := out.String(), errOut.String()
+		if stdout != "v1.0.0\n" || !strings.Contains(stderr, "boom") {
+			t.Errorf("%s: stdout = %q, stderr = %q", name, stdout, stderr)
 		}
 	}
 }
