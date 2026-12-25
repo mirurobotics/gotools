@@ -157,7 +157,9 @@ func ratchetExisting(
 			)
 			return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 		}
-		line := fmt.Sprintf("%-6s  %7.1f%%  %7.1f%%  %s\n", "UP", current, actual, relPkg)
+		line := fmt.Sprintf(
+			"%-6s  %7.1f%%  %7.1f%%  %s\n", "UP", current, actual, relPkg,
+		)
 		return ratchetResult{output: line, updated: 1, unchanged: 0, failed: 0}
 	}
 
