@@ -2,6 +2,7 @@ package commands
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 
@@ -45,6 +46,13 @@ func TestNewCovgateCommand_AppliesMinCoverage(t *testing.T) {
 	err := cmd.RunE(cmd, nil)
 	if err == nil || !strings.Contains(err.Error(), "coverage gate failed") {
 		t.Errorf("uncovered package: err = %v, want a failed gate", err)
+	}
+	config := []byte("coverage_exempt:\n  mypkg: generated\n")
+	if err := os.WriteFile("gotools.yaml", config, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.RunE(cmd, nil); err != nil {
+		t.Errorf("exempt package: %v", err)
 	}
 }
 
