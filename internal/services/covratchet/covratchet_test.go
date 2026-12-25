@@ -103,9 +103,15 @@ func TestRatchetPackage_New(t *testing.T) {
 }
 
 func TestRatchetPackage_New_Skip(t *testing.T) {
+	const (
+		belowMin = "SKIP           \u2014     79.9%  " +
+			"internal/foo (below min_coverage 80.0)\n"
+		noStatements = "SKIP           \u2014         \u2014  " +
+			"internal/foo (no statements)\n"
+	)
 	for want, measured := range map[string]gocover.Measurement{
-		"SKIP           \u2014     79.9%  internal/foo (below min_coverage 80.0)\n": {Coverage: 79.9, HasStatements: true, Output: nil},
-		"SKIP           \u2014         \u2014  internal/foo (no statements)\n":      {Coverage: 0, HasStatements: false, Output: nil},
+		belowMin:     {Coverage: 79.9, HasStatements: true, Output: nil},
+		noStatements: {Coverage: 0, HasStatements: false, Output: nil},
 	} {
 		path := filepath.Join(testutil.MakePkgDir(t, pkgRel), ".covgate")
 		//nolint:exhaustruct // test uses partial initialization
