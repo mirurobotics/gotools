@@ -79,7 +79,7 @@ func (r *runner) run(opts Opts) error {
 	if err != nil {
 		return err
 	}
-	pkgs = dropListed(pkgs, module, opts.Policy)
+	pkgs = dropExempt(pkgs, module, opts.Policy)
 	r.table.WriteHeader(out, len(pkgs))
 	ctx := ratchetCtx{
 		module:      module,
@@ -119,13 +119,13 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 	}
 
+	if !isNew {
+		return ratchetExisting(pkgDir+"/.covgate", current, measured.Coverage, relPkg)
+	}
 	if measured.Coverage < ctx.minCoverage {
 		return belowMinResult(measured.Coverage, ctx.minCoverage, relPkg)
 	}
-	if isNew {
-		return writeNewCovgate(pkgDir+"/.covgate", measured.Coverage, relPkg)
-	}
-	return ratchetExisting(pkgDir+"/.covgate", current, measured.Coverage, relPkg)
+	return writeNewCovgate(pkgDir+"/.covgate", measured.Coverage, relPkg)
 }
 
 func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
@@ -148,35 +148,13 @@ func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
 	return nil
 }
 
-func dropListed(
+func dropExempt(
 	pkgs []string, module string, policy repoconfig.CoveragePolicy,
 ) []string {
 	return slices.DeleteFunc(pkgs, func(pkg string) bool {
-		relPkg := gocover.RelPkg(pkg, module)
-		_, isExempt := policy.Exempt[relPkg]
-		_, isBelowMin := policy.BelowMin[relPkg]
-		return isExempt || isBelowMin
+		_, isExempt := policy.Exempt[gocover.RelPkg(pkg, module)]
+		return isExempt
 	})
-}
-
-func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
-	line := fmt.Sprintf(
-		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
-		"SKIP", "\u2014", actual, relPkg, minCoverage,
-	)
-	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
-}
-
-func writeNewCovgate(covgateFile string, actual float64, relPkg string) ratchetResult {
-	if err := writeCovgate(covgateFile, actual); err != nil {
-		line := fmt.Sprintf(
-			"%-6s  %8s  %7.1f%%  %s (%v)\n",
-			"FAIL", "\u2014", actual, relPkg, err,
-		)
-		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
-	}
-	line := fmt.Sprintf("%-6s  %8s  %7.1f%%  %s\n", "NEW", "\u2014", actual, relPkg)
-	return ratchetResult{output: line, updated: 1, unchanged: 0, failed: 0}
 }
 
 func ratchetExisting(
@@ -198,6 +176,26 @@ func ratchetExisting(
 
 	line := fmt.Sprintf("%-6s  %7.1f%%  %7.1f%%  %s\n", "OK", current, actual, relPkg)
 	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
+}
+
+func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
+	line := fmt.Sprintf(
+		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
+		"SKIP", "\u2014", actual, relPkg, minCoverage,
+	)
+	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
+}
+
+func writeNewCovgate(covgateFile string, actual float64, relPkg string) ratchetResult {
+	if err := writeCovgate(covgateFile, actual); err != nil {
+		line := fmt.Sprintf(
+			"%-6s  %8s  %7.1f%%  %s (%v)\n",
+			"FAIL", "\u2014", actual, relPkg, err,
+		)
+		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
+	}
+	line := fmt.Sprintf("%-6s  %8s  %7.1f%%  %s\n", "NEW", "\u2014", actual, relPkg)
+	return ratchetResult{output: line, updated: 1, unchanged: 0, failed: 0}
 }
 
 func writeCovgate(path string, coverage float64) error {

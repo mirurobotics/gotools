@@ -2,7 +2,9 @@ package covratchet
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -112,34 +114,34 @@ func TestRatchetPackage_New_WriteError(t *testing.T) {
 	}
 }
 
-func TestRatchetPackage_BelowMin(t *testing.T) {
-	for _, existing := range []string{"", "70.0\n"} {
-		t.Run(existing, func(t *testing.T) {
-			dir := testutil.MakePkgDir(t, pkgRel)
-			if existing != "" {
-				testutil.WriteCovgateFile(t, dir, existing)
-			}
+func TestRatchetPackage_New_BelowMin(t *testing.T) {
+	path := filepath.Join(testutil.MakePkgDir(t, pkgRel), ".covgate")
 
-			//nolint:exhaustruct // test uses partial initialization
-			run := runner{measure: fakeMeasure(79.9)}
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{measure: fakeMeasure(79.9)}
 
-			res := run.ratchetPackage(pkgName, ctx80())
-			if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
-				t.Errorf(
-					"got (%d,%d,%d), want (0,1,0)",
-					res.updated, res.unchanged, res.failed,
-				)
-			}
-			if !strings.Contains(res.output, "SKIP") {
-				t.Errorf("missing SKIP: %s", res.output)
-			}
+	res := run.ratchetPackage(pkgName, ctx80())
+	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
+		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
+	}
+	if !strings.Contains(res.output, "SKIP") {
+		t.Errorf("missing SKIP: %s", res.output)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("stat .covgate = %v, want no file", err)
+	}
+}
 
-			//nolint:gosec // G304: test file read
-			data, _ := os.ReadFile(filepath.Join(dir, ".covgate"))
-			if got := string(data); got != existing {
-				t.Errorf(".covgate = %q, want %q", got, existing)
-			}
-		})
+func TestRatchetPackage_Up_BelowMin(t *testing.T) {
+	dir := testutil.MakePkgDir(t, pkgRel)
+	testutil.WriteCovgateFile(t, dir, "50.0\n")
+
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{measure: fakeMeasure(60.0)}
+
+	res := run.ratchetPackage(pkgName, ctx80())
+	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
+		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
 	}
 }
 
