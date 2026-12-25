@@ -30,14 +30,6 @@ func Run(opts Opts) error {
 	return job.run(opts)
 }
 
-func table() gocover.Table {
-	return gocover.Table{
-		Format: "%-6s  %8s  %8s  %s\n",
-		Names:  []string{"STATUS", "PREVIOUS", "CURRENT", "PACKAGE"},
-		Dashes: []string{"------", "--------", "-------", "-------"},
-	}
-}
-
 type ratchetCtx struct {
 	module      string
 	srcPrefix   string
@@ -106,7 +98,7 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 	current, err := gocover.LookupThreshold(pkgDir)
 	isNew := errors.Is(err, fs.ErrNotExist)
 	if err != nil && !isNew {
-		return failedResult(noScore, relPkg, err)
+		return failedResult(noScore, noScore, relPkg, err)
 	}
 	status, previous := "NEW", noScore
 	if !isNew {
@@ -115,8 +107,8 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
 	measured, err := r.measure(pkg, testPaths)
 	if err != nil {
-		failed := failedResult(previous, relPkg, err)
-		failed.output += string(measured.Output)
+		failed := failedResult(previous, noScore, relPkg, err)
+		failed.output += fmt.Sprintf("\n%s\n", measured.Output)
 		return failed
 	}
 
@@ -162,7 +154,7 @@ func raiseCovgate(
 	path, status, previous string, actual float64, relPkg string,
 ) ratchetResult {
 	if err := writeCovgate(path, actual); err != nil {
-		return failedResult(previous, relPkg, err)
+		return failedResult(previous, formatScore(actual), relPkg, err)
 	}
 	line := formatRow(status, previous, formatScore(actual), relPkg)
 	return ratchetResult{output: line, updated: 1, unchanged: 0, failed: 0}
@@ -174,13 +166,21 @@ func writeCovgate(path string, coverage float64) error {
 	return os.WriteFile(path, []byte(content), 0o644)
 }
 
-func failedResult(previous, relPkg string, err error) ratchetResult {
-	line := formatRow("FAIL", previous, noScore, fmt.Sprintf("%s (%v)", relPkg, err))
+func failedResult(previous, current, relPkg string, err error) ratchetResult {
+	line := formatRow("FAIL", previous, current, fmt.Sprintf("%s (%v)", relPkg, err))
 	return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 }
 
 func formatRow(status, previous, current, pkgNote string) string {
-	return fmt.Sprintf("%-6s  %8s  %8s  %s\n", status, previous, current, pkgNote)
+	return fmt.Sprintf(table().Format, status, previous, current, pkgNote)
+}
+
+func table() gocover.Table {
+	return gocover.Table{
+		Format: "%-6s  %8s  %8s  %s\n",
+		Names:  []string{"STATUS", "PREVIOUS", "CURRENT", "PACKAGE"},
+		Dashes: []string{"------", "--------", "-------", "-------"},
+	}
 }
 
 func formatScore(coverage float64) string { return fmt.Sprintf("%.1f%%", coverage) }
