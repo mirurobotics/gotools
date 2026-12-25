@@ -6,7 +6,20 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 )
+
+func TestRunUpdate_RunsGo(t *testing.T) {
+	testutil.FakeTool(t, "go", "echo \"go $*\"\n")
+	var out bytes.Buffer
+	if err := RunUpdate(&out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	testutil.AssertInOrder(
+		t, out.String(), "go get -u ./...", "go mod tidy", "go mod verify",
+	)
+}
 
 func TestRunUpdate_Success(t *testing.T) {
 	var out, errW bytes.Buffer

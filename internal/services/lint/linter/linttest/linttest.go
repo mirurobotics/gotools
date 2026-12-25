@@ -16,7 +16,7 @@ type ParsedFile struct {
 }
 
 // Parse parses src as filename with comments, failing the test on error.
-func Parse(t *testing.T, filename, src string) ParsedFile {
+func Parse(t testing.TB, filename, src string) ParsedFile {
 	t.Helper()
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
@@ -27,7 +27,7 @@ func Parse(t *testing.T, filename, src string) ParsedFile {
 }
 
 // AssertCount checks the diagnostic count and, when wantMsg is set, the first message.
-func AssertCount(t *testing.T, diags []analysis.Diagnostic, wantN int, wantMsg string) {
+func AssertCount(t testing.TB, diags []analysis.Diagnostic, wantN int, wantMsg string) {
 	t.Helper()
 	if len(diags) != wantN {
 		t.Fatalf("got %d diagnostics, want %d: %v", len(diags), wantN, diags)
@@ -39,7 +39,7 @@ func AssertCount(t *testing.T, diags []analysis.Diagnostic, wantN int, wantMsg s
 
 // AssertLines checks each diagnostic's line and, when wantMsg is set, its message.
 func AssertLines(
-	t *testing.T,
+	t testing.TB,
 	diags []analysis.Diagnostic,
 	wantLines []int,
 	wantMsg string,
