@@ -25,7 +25,7 @@ func (p CoveragePolicy) validate() error {
 	}
 	for _, pkg := range slices.Concat(slices.Collect(maps.Keys(p.Exempt)), p.BelowMin) {
 		if !fs.ValidPath(pkg) {
-			return fmt.Errorf("%s: want a package path without ./", pkg)
+			return fmt.Errorf("%s: want a path like pkg/a from the module root", pkg)
 		}
 	}
 	for pkg, reason := range p.Exempt {

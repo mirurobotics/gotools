@@ -187,3 +187,11 @@ func writeCovgate(path string, coverage float64) error {
 	//nolint:gosec // G306: intentional 0644
 	return os.WriteFile(path, []byte(content), 0o644)
 }
+
+func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
+	line := fmt.Sprintf(
+		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
+		"SKIP", "\u2014", actual, relPkg, minCoverage,
+	)
+	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
+}
