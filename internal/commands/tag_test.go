@@ -2,7 +2,10 @@ package commands
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 
 	"github.com/spf13/cobra"
 )
@@ -83,5 +86,23 @@ func TestNewTagCommand_Help(t *testing.T) {
 	}
 	if buf.Len() == 0 {
 		t.Error("help output is empty")
+	}
+}
+
+func TestNewTagCommand_SeparatesErrorsFromTags(t *testing.T) {
+	testutil.FakeTool(t, "git", "echo v1.0.0\necho boom >&2\n")
+	for _, name := range []string{"previous", "latest", "current"} {
+		var out, errOut bytes.Buffer
+		cmd := NewTagCommand()
+		cmd.SetOut(&out)
+		cmd.SetErr(&errOut)
+		cmd.SetArgs([]string{name})
+		if err := cmd.Execute(); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		stdout, stderr := out.String(), errOut.String()
+		if stdout != "v1.0.0\n" || !strings.Contains(stderr, "boom") {
+			t.Errorf("%s: stdout = %q, stderr = %q", name, stdout, stderr)
+		}
 	}
 }

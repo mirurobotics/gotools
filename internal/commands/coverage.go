@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/coverage"
 
 	"github.com/spf13/cobra"
@@ -19,12 +17,12 @@ func NewCoverageCommand() *cobra.Command {
 		Long: "Runs tests with coverage instrumentation " +
 			"and generates a coverage report.",
 		Args: cobra.MaximumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				opts.SubPkg = args[0]
 			}
-			opts.Out = os.Stdout
-			opts.Err = os.Stderr
+			opts.Out = cmd.OutOrStdout()
+			opts.Err = cmd.ErrOrStderr()
 			return coverage.Run(opts)
 		},
 	}
