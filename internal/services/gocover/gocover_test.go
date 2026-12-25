@@ -1,9 +1,7 @@
 package gocover
 
 import (
-	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -156,38 +154,6 @@ func TestBuildTestPaths(t *testing.T) {
 	}
 }
 
-func TestExtractCoverage(t *testing.T) {
-	makeGoProject(t)
-
-	tmp := t.TempDir()
-	covFile := filepath.Join(tmp, "cover.out")
-	//nolint:gosec // G204: test subprocess
-	cmd := exec.CommandContext(
-		context.Background(),
-		"go", "test", "-coverprofile="+covFile,
-		"-coverpkg=testmod/mypkg", "testmod/mypkg",
-	)
-	cmd.Env = append(os.Environ(), "GOWORK=off")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("go test: %v\n%s", err, out)
-	}
-
-	cov, err := ExtractCoverage(covFile)
-	if err != nil {
-		t.Fatalf("ExtractCoverage: %v", err)
-	}
-	if cov < 100.0 {
-		t.Errorf("expected 100%%, got %.1f%%", cov)
-	}
-}
-
-func TestExtractCoverage_MissingFile(t *testing.T) {
-	_, err := ExtractCoverage("/nonexistent/cover.out")
-	if err == nil {
-		t.Fatal("expected error for missing file")
-	}
-}
-
 func TestMeasure(t *testing.T) {
 	makeGoProject(t)
 
@@ -250,45 +216,5 @@ func TestNonEmptyLines(t *testing.T) {
 				t.Errorf("len = %d, want %d", len(got), tc.want)
 			}
 		})
-	}
-}
-
-func TestParseCoverageOutput(t *testing.T) {
-	tests := []struct {
-		input string
-		want  float64
-	}{
-		{
-			"pkg/foo/bar.go:10:\tFoo\t\t100.0%\n" +
-				"pkg/foo/baz.go:20:\tBaz\t\t75.0%\n" +
-				"total:\t\t\t(statements)\t85.5%\n",
-			85.5,
-		},
-		{"total:\t(statements)\t0.0%\n", 0.0},
-		{"total:\t(statements)\t100.0%\n", 100.0},
-	}
-	for _, tc := range tests {
-		got, err := ParseCoverageOutput(tc.input)
-		if err != nil {
-			t.Errorf("ParseCoverageOutput(%q) unexpected error: %v", tc.input, err)
-			continue
-		}
-		if got != tc.want {
-			t.Errorf("ParseCoverageOutput(%q) = %v, want %v", tc.input, got, tc.want)
-		}
-	}
-}
-
-func TestParseCoverageOutput_Errors(t *testing.T) {
-	inputs := map[string]string{
-		"no total line":        "pkg/foo.go:1:\tFoo\t80.0%\n",
-		"empty input":          "",
-		"total too few fields": "total:\n",
-		"malformed percentage": "total:\t(statements)\tabc%\n",
-	}
-	for name, input := range inputs {
-		if _, err := ParseCoverageOutput(input); err == nil {
-			t.Errorf("%s: ParseCoverageOutput() error = nil, want error", name)
-		}
 	}
 }

@@ -56,6 +56,23 @@ func GoListTestPackages(pattern string) ([]string, error) {
 	return NonEmptyLines(out), nil
 }
 
+// ExecOutput runs a command with GOWORK=off and returns its stdout.
+func ExecOutput(errW io.Writer, name string, args ...string) (string, error) {
+	if errW == nil {
+		errW = os.Stderr
+	}
+	//nolint:gosec,noctx // G204: trusted subprocess
+	cmd := exec.Command(name, args...)
+	cmd.Env = append(os.Environ(), "GOWORK=off")
+	var buf bytes.Buffer
+	cmd.Stdout = &buf
+	cmd.Stderr = errW
+	if err := cmd.Run(); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
+}
+
 // NonEmptyLines splits a string into non-empty, trimmed lines.
 func NonEmptyLines(text string) []string {
 	var lines []string
@@ -156,75 +173,15 @@ func MeasureWithEnv(
 		testCmd.Env = append(testCmd.Env, extraEnv...)
 	}
 	output, testErr := testCmd.CombinedOutput()
-	measured := Measurement{Coverage: 0, HasStatements: false, Output: output}
 	if testErr != nil {
-		return measured, testErr
+		return Measurement{Coverage: 0, HasStatements: false, Output: output}, testErr
 	}
-
-	measured.HasStatements, err = dropGenerated(tmpPath, pkg)
-	if err != nil {
-		return measured, fmt.Errorf("drop generated files: %w", err)
-	}
-	coverage, coverErr := ExtractCoverage(tmpPath)
-	if coverErr != nil {
-		return measured, fmt.Errorf("extract coverage: %w", coverErr)
-	}
-	measured.Coverage = coverage
-	return measured, nil
-}
-
-// ExtractCoverage parses the total coverage percentage from a Go coverage profile.
-func ExtractCoverage(coverFile string) (float64, error) {
-	if _, err := os.Stat(coverFile); err != nil {
-		return 0, fmt.Errorf("coverage file: %w", err)
-	}
-	out, err := ExecOutput(nil, "go", "tool", "cover", "-func="+coverFile)
-	if err != nil {
-		return 0, fmt.Errorf("go tool cover: %w", err)
-	}
-	val, err := ParseCoverageOutput(out)
-	if err != nil {
-		return 0, fmt.Errorf("parse coverage output: %w", err)
-	}
-	return val, nil
-}
-
-// ExecOutput runs a command with GOWORK=off and returns its stdout.
-func ExecOutput(errW io.Writer, name string, args ...string) (string, error) {
-	if errW == nil {
-		errW = os.Stderr
-	}
-	//nolint:gosec,noctx // G204: trusted subprocess
-	cmd := exec.Command(name, args...)
-	cmd.Env = append(os.Environ(), "GOWORK=off")
-	var buf bytes.Buffer
-	cmd.Stdout = &buf
-	cmd.Stderr = errW
-	if err := cmd.Run(); err != nil {
-		return "", err
-	}
-	return buf.String(), nil
-}
-
-// ParseCoverageOutput extracts total coverage from "go tool cover -func" output.
-func ParseCoverageOutput(text string) (float64, error) {
-	scanner := bufio.NewScanner(strings.NewReader(text))
-	for scanner.Scan() {
-		line := scanner.Text()
-		if !strings.HasPrefix(line, "total:") {
-			continue
-		}
-		fields := strings.Fields(line)
-		if len(fields) < 3 {
-			continue
-		}
-		pct := strings.TrimSuffix(fields[len(fields)-1], "%")
-		val, err := strconv.ParseFloat(pct, 64)
-		if err == nil {
-			return val, nil
-		}
-	}
-	return 0, fmt.Errorf("no total coverage line found in output")
+	counted, err := countStatements(tmpPath, pkg)
+	return Measurement{
+		Coverage:      counted.percent(),
+		HasStatements: counted.total > 0,
+		Output:        output,
+	}, err
 }
 
 // RunTests runs go test on the given paths without coverage instrumentation.
