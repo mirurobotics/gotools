@@ -228,6 +228,15 @@ func TestFindGoFiles(t *testing.T) {
 	if strings.Join(files, ",") != strings.Join(want, ",") {
 		t.Errorf("got %v, want %v", files, want)
 	}
+
+	t.Chdir(dir)
+	files, err = FindGoFiles(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "a.go,sub/c.go"; strings.Join(files, ",") != want {
+		t.Errorf("current directory: got %v, want %v", files, want)
+	}
 }
 
 func cfgExcluding(rules ...Rule) Config {
