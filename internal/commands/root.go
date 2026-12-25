@@ -20,9 +20,8 @@ func NewRootCommand() *cobra.Command {
 			" in the working directory: one section per command path " +
 			"(such as \"deps update\"), keyed by flag name. " +
 			"Flags passed on the command line win; --help shows built-in defaults." +
-			"\n\nThe top-level keys min_coverage, coverage_exempt and " +
-			"coverage_below_min set the coverage policy for covgate " +
-			"and covratchet.",
+			"\n\nThe top-level key min_coverage sets the lowest score " +
+			"covgate accepts and covratchet writes for any package.",
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		PersistentPreRunE: applyRepoConfig,

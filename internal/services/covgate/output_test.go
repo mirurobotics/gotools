@@ -58,7 +58,7 @@ func TestRun_OutputContainsTiming(t *testing.T) {
 	}
 
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf, Policy: min80()})
+	err := job.run(Opts{Out: &buf, MinCoverage: 80})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestCheckPackage_OutputContainsTime(t *testing.T) {
 	run := runner{measure: fakeMeasure(85.0)}
 
 	//nolint:exhaustruct // test uses partial initialization
-	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, policy: min80()})
+	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, minCoverage: 80})
 	if !strings.Contains(res.output, "0.0s") {
 		t.Errorf("output missing duration: %s", res.output)
 	}

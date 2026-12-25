@@ -94,7 +94,7 @@ func TestRun_OrphanTests_NoTestDirSkipsLookup(t *testing.T) {
 
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf, Policy: min80(), SrcPrefix: "internal"})
+	err := job.run(Opts{Out: &buf, MinCoverage: 80, SrcPrefix: "internal"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -137,7 +137,7 @@ func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
 	var measured []string
 	job.measure = func(pkg string, _ []string) (gocover.Measurement, error) {
 		measured = append(measured, pkg)
-		return gocover.Measurement{Coverage: 90.0, Output: nil}, nil
+		return fakeMeasure(90.0)(pkg, nil)
 	}
 
 	var buf bytes.Buffer

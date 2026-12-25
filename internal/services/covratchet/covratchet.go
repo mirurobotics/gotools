@@ -6,19 +6,17 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"slices"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
-	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 )
 
 // Opts holds the options for the covratchet service.
 type Opts struct {
-	Packages  string
-	SrcPrefix string
-	TestDir   string
-	Policy    repoconfig.CoveragePolicy
-	Out       io.Writer
+	Packages    string
+	SrcPrefix   string
+	TestDir     string
+	MinCoverage float64
+	Out         io.Writer
 }
 
 // Run ratchets up .covgate thresholds.
@@ -41,10 +39,10 @@ func table() gocover.Table {
 }
 
 type ratchetCtx struct {
-	module    string
-	srcPrefix string
-	testDir   string
-	policy    repoconfig.CoveragePolicy
+	module      string
+	srcPrefix   string
+	testDir     string
+	minCoverage float64
 }
 
 type ratchetResult struct {
@@ -79,13 +77,12 @@ func (r *runner) run(opts Opts) error {
 	if err != nil {
 		return err
 	}
-	pkgs = dropExempt(pkgs, module, opts.Policy)
 	r.table.WriteHeader(out, len(pkgs))
 	ctx := ratchetCtx{
-		module:    module,
-		srcPrefix: opts.SrcPrefix,
-		testDir:   opts.TestDir,
-		policy:    opts.Policy,
+		module:      module,
+		srcPrefix:   opts.SrcPrefix,
+		testDir:     opts.TestDir,
+		minCoverage: opts.MinCoverage,
 	}
 	results := r.runPackages(pkgs, ctx, out)
 
@@ -119,12 +116,11 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 	}
 
+	if measured.Coverage < ctx.minCoverage {
+		return belowMinResult(measured.Coverage, ctx.minCoverage, relPkg)
+	}
 	if !isNew {
 		return ratchetExisting(pkgDir+"/.covgate", current, measured.Coverage, relPkg)
-	}
-	isListed := slices.Contains(ctx.policy.BelowMin, relPkg)
-	if measured.Coverage < ctx.policy.Min && !isListed {
-		return belowMinResult(measured.Coverage, ctx.policy.Min, relPkg)
 	}
 	return raiseCovgate(pkgDir+"/.covgate", "NEW", "\u2014", measured.Coverage, relPkg)
 }
@@ -149,13 +145,12 @@ func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
 	return nil
 }
 
-func dropExempt(
-	pkgs []string, module string, policy repoconfig.CoveragePolicy,
-) []string {
-	return slices.DeleteFunc(pkgs, func(pkg string) bool {
-		_, isExempt := policy.Exempt[gocover.RelPkg(pkg, module)]
-		return isExempt
-	})
+func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
+	line := fmt.Sprintf(
+		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
+		"SKIP", "\u2014", actual, relPkg, minCoverage,
+	)
+	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }
 
 func ratchetExisting(
@@ -186,12 +181,4 @@ func writeCovgate(path string, coverage float64) error {
 	content := fmt.Sprintf("%.1f\n", coverage)
 	//nolint:gosec // G306: intentional 0644
 	return os.WriteFile(path, []byte(content), 0o644)
-}
-
-func belowMinResult(actual, minCoverage float64, relPkg string) ratchetResult {
-	line := fmt.Sprintf(
-		"%-6s  %8s  %7.1f%%  %s (below min_coverage %.1f)\n",
-		"SKIP", "\u2014", actual, relPkg, minCoverage,
-	)
-	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }
