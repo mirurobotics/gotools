@@ -9,7 +9,7 @@ import (
 
 func TestLoad(t *testing.T) {
 	noSections := map[string]map[string]string{}
-	policy80 := CoveragePolicy{Min: 80, Exempt: nil, BelowMin: nil}
+	policy80 := CoveragePolicy{Min: 80, Exempt: nil, BelowMin: map[string]float64{}}
 	//nolint:exhaustruct // test uses partial initialization
 	tests := []struct {
 		name    string
@@ -98,6 +98,7 @@ func TestLoad_InvalidCoveragePolicy(t *testing.T) {
 		"coverage_exempt: {pkg/a: mocks}\ncoverage_below_min: {pkg/a: 70}",
 		"coverage_below_min: {pkg/a: 80}",
 		"coverage_below_min: {pkg/a: -1}",
+		"coverage_below_min: {pkg/a: }",
 	} {
 		dir := t.TempDir()
 		writeConfig(config)(t, dir)

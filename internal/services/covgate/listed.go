@@ -28,8 +28,8 @@ func validateListedPackage(pkg string) error {
 	if !fs.ValidPath(pkg) {
 		return fmt.Errorf("want a package path relative to the module, without ./")
 	}
-	if info, err := os.Stat(pkg); err != nil || !info.IsDir() {
-		return fmt.Errorf("package directory not found")
+	if _, err := os.ReadDir(pkg); err != nil {
+		return fmt.Errorf("read package directory: %w", err)
 	}
 	if _, err := os.Lstat(filepath.Join(pkg, ".covgate")); err == nil {
 		return fmt.Errorf("delete its .covgate or its entry here")

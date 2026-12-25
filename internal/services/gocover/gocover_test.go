@@ -25,6 +25,7 @@ func TestLookupThreshold(t *testing.T) {
 		{"missing file", "", false, 0, true},
 		{"empty file", "", true, 0, true},
 		{"malformed", "8O.5\n", true, 0, true},
+		{"trailing space", "90.0  \r\n", true, 90.0, false},
 		{"hundred", "100.0\n", true, 100.0, false},
 	}
 

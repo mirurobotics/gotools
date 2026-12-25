@@ -7,10 +7,30 @@ import (
 
 const lowestMinCoverage = 80.0
 
+type rawCoverage struct {
+	Min      float64             `yaml:"min_coverage"`
+	Exempt   map[string]string   `yaml:"coverage_exempt"`
+	BelowMin map[string]*float64 `yaml:"coverage_below_min"`
+}
+
+func (raw rawCoverage) toPolicy() (CoveragePolicy, error) {
+	belowMin := make(map[string]float64, len(raw.BelowMin))
+	for pkg, score := range raw.BelowMin {
+		if score == nil {
+			return CoveragePolicy{}, fmt.Errorf(
+				"coverage_below_min: %s: missing score", pkg,
+			)
+		}
+		belowMin[pkg] = *score
+	}
+	policy := CoveragePolicy{Min: raw.Min, Exempt: raw.Exempt, BelowMin: belowMin}
+	return policy, policy.validate()
+}
+
 type CoveragePolicy struct {
-	Min      float64            `yaml:"min_coverage"`
-	Exempt   map[string]string  `yaml:"coverage_exempt"`
-	BelowMin map[string]float64 `yaml:"coverage_below_min"`
+	Min      float64
+	Exempt   map[string]string
+	BelowMin map[string]float64
 }
 
 func (p CoveragePolicy) validate() error {

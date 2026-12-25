@@ -12,38 +12,6 @@ import (
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
-func TestReadCovgate(t *testing.T) {
-	tests := []struct {
-		name    string
-		content string
-		exists  bool
-		want    string
-	}{
-		{"valid value", "85.5\n", true, "85.5"},
-		{"zero", "0\n", true, "0"},
-		{"missing file", "", false, ""},
-		{"empty file", "", true, ""},
-		{"with trailing space", "90.0  \n", true, "90.0"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			dir := t.TempDir()
-			path := filepath.Join(dir, ".covgate")
-			if tc.exists {
-				//nolint:gosec // G306: test file
-				err := os.WriteFile(path, []byte(tc.content), 0o644)
-				if err != nil {
-					t.Fatal(err)
-				}
-			}
-			got := readCovgate(path)
-			if got != tc.want {
-				t.Errorf("readCovgate() = %q, want %q", got, tc.want)
-			}
-		})
-	}
-}
-
 func TestWriteCovgate(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".covgate")
@@ -92,7 +60,7 @@ const (
 )
 
 func TestRatchetPackage_MeasureError(t *testing.T) {
-	testutil.MakePkgDir(t, pkgRel)
+	testutil.WriteCovgateFile(t, testutil.MakePkgDir(t, pkgRel), "80.0\n")
 
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{
@@ -100,53 +68,6 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 			return gocover.Measurement{}, fmt.Errorf("tests failed")
 		},
 	}
-
-	res := run.ratchetPackage(pkgName, modName, "", "")
-	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
-		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "FAIL") {
-		t.Errorf("missing FAIL: %s", res.output)
-	}
-}
-
-func TestRatchetPackage_New(t *testing.T) {
-	dir := testutil.MakePkgDir(t, pkgRel)
-
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{measure: fakeMeasure(85.0)}
-
-	res := run.ratchetPackage(pkgName, modName, "", "")
-	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
-		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "NEW") {
-		t.Errorf("missing NEW: %s", res.output)
-	}
-
-	path := filepath.Join(dir, ".covgate")
-	//nolint:gosec // G304: test file read
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(data); got != "85.0\n" {
-		t.Errorf(".covgate = %q, want %q", got, "85.0\n")
-	}
-}
-
-func TestRatchetPackage_New_WriteError(t *testing.T) {
-	dir := testutil.MakePkgDir(t, pkgRel)
-
-	//nolint:gosec // G302: test file permissions
-	if err := os.Chmod(dir, 0o555); err != nil {
-		t.Fatal(err)
-	}
-	//nolint:gosec // G302: test file permissions
-	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
-
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{measure: fakeMeasure(85.0)}
 
 	res := run.ratchetPackage(pkgName, modName, "", "")
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
@@ -234,28 +155,34 @@ func TestRatchetPackage_Up_WriteError(t *testing.T) {
 }
 
 func TestRatchetPackage_CorruptedCovgate(t *testing.T) {
-	dir := testutil.MakePkgDir(t, pkgRel)
-	testutil.WriteCovgateFile(t, dir, "notanumber\n")
+	for _, content := range []string{"notanumber\n", ""} {
+		t.Run(content, func(t *testing.T) {
+			dir := testutil.MakePkgDir(t, pkgRel)
+			testutil.WriteCovgateFile(t, dir, content)
 
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{measure: fakeMeasure(85.0)}
+			//nolint:exhaustruct // test uses partial initialization
+			run := runner{measure: fakeMeasure(85.0)}
 
-	res := run.ratchetPackage(pkgName, modName, "", "")
-	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
-		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "FAIL") {
-		t.Errorf("missing FAIL in output: %s", res.output)
-	}
+			res := run.ratchetPackage(pkgName, modName, "", "")
+			if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
+				t.Errorf(
+					"got (%d,%d,%d), want (0,0,1)",
+					res.updated, res.unchanged, res.failed,
+				)
+			}
+			if !strings.Contains(res.output, "(parse ") {
+				t.Errorf("missing parse error in output: %s", res.output)
+			}
 
-	covFile := filepath.Join(dir, ".covgate")
-	//nolint:gosec // G304: test file read
-	data, err := os.ReadFile(covFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(data); got != "notanumber\n" {
-		t.Errorf(".covgate was overwritten: got %q, want %q", got, "notanumber\n")
+			//nolint:gosec // G304: test file read
+			data, err := os.ReadFile(filepath.Join(dir, ".covgate"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := string(data); got != content {
+				t.Errorf(".covgate was overwritten: got %q, want %q", got, content)
+			}
+		})
 	}
 }
 

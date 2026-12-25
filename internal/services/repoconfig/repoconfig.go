@@ -29,14 +29,15 @@ func Load(dir string) (Config, error) {
 
 func Parse(path string, data []byte) (Config, error) {
 	var raw struct {
-		Coverage CoveragePolicy                `yaml:",inline"`
+		Coverage rawCoverage                   `yaml:",inline"`
 		Sections map[string]map[string]*string `yaml:",inline"`
 	}
 	raw.Coverage.Min = lowestMinCoverage
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return Config{}, fmt.Errorf("parse %s: %w", path, err)
 	}
-	if err := raw.Coverage.validate(); err != nil {
+	policy, err := raw.Coverage.toPolicy()
+	if err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	sections := make(map[string]map[string]string, len(raw.Sections))
@@ -47,7 +48,7 @@ func Parse(path string, data []byte) (Config, error) {
 		}
 		sections[name] = section
 	}
-	return Config{Sections: sections, Coverage: raw.Coverage}, nil
+	return Config{Sections: sections, Coverage: policy}, nil
 }
 
 func toSection(

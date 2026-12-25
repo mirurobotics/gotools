@@ -28,10 +28,10 @@ func TestRun_OrphanTests_RunsUnclaimedPackage(t *testing.T) {
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
-		Out:              &buf,
-		TightnessEnabled: true,
-		SrcPrefix:        "internal",
-		TestDir:          "./tests",
+		Out:       &buf,
+		Policy:    min80(),
+		SrcPrefix: "internal",
+		TestDir:   "./tests",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -59,10 +59,10 @@ func TestRun_OrphanTests_FailureFailsGate(t *testing.T) {
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
-		Out:              &buf,
-		TightnessEnabled: true,
-		SrcPrefix:        "internal",
-		TestDir:          "./tests",
+		Out:       &buf,
+		Policy:    min80(),
+		SrcPrefix: "internal",
+		TestDir:   "./tests",
 	})
 	if err == nil {
 		t.Fatal("expected error when an orphan test package fails")
@@ -113,10 +113,10 @@ func TestRun_OrphanTests_ClaimedPackageNotDuplicated(t *testing.T) {
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
-		Out:              &buf,
-		TightnessEnabled: true,
-		SrcPrefix:        "internal",
-		TestDir:          "./tests",
+		Out:       &buf,
+		Policy:    min80(),
+		SrcPrefix: "internal",
+		TestDir:   "./tests",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -143,10 +143,10 @@ func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
-		Out:              &buf,
-		TightnessEnabled: true,
-		SrcPrefix:        "internal",
-		TestDir:          "./tests",
+		Out:       &buf,
+		Policy:    min80(),
+		SrcPrefix: "internal",
+		TestDir:   "./tests",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -215,10 +215,10 @@ func TestRun_OrphanTests_ListError(t *testing.T) {
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
-		Out:              &buf,
-		TightnessEnabled: true,
-		SrcPrefix:        "internal",
-		TestDir:          "./tests",
+		Out:       &buf,
+		Policy:    min80(),
+		SrcPrefix: "internal",
+		TestDir:   "./tests",
 	})
 	if err == nil {
 		t.Fatal("expected error when the test-dir listing fails")
