@@ -78,17 +78,3 @@ func TestNewCovgateCommand_Help(t *testing.T) {
 		t.Error("help output is empty")
 	}
 }
-
-func TestNewCovgateCommand_ReadsCoverageBase(t *testing.T) {
-	testutil.MakePkgDirs(t, "listed")
-	config := []byte("coverage_below_min: [listed]\n")
-	if err := os.WriteFile("gotools.yaml", config, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("COVERAGE_BASE", "no-such-ref")
-	cmd := NewCovgateCommand()
-	err := cmd.RunE(cmd, nil)
-	if err == nil || !strings.Contains(err.Error(), "git ls-tree no-such-ref") {
-		t.Errorf("err = %v, want it to name the missing ref", err)
-	}
-}

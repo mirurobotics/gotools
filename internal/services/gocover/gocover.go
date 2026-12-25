@@ -94,19 +94,14 @@ func LookupThreshold(pkgDir string) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return ParseThreshold(covFile, data)
-}
-
-// ParseThreshold parses the content of the .covgate file at path.
-func ParseThreshold(path string, data []byte) (float64, error) {
 	line := strings.TrimSpace(strings.Split(string(data), "\n")[0])
 	val, err := strconv.ParseFloat(line, 64)
 	if err != nil {
-		return 0, fmt.Errorf("parse %s: %w", path, err)
+		return 0, fmt.Errorf("parse %s: %w", covFile, err)
 	}
 	isInRange := val >= 0 && val <= 100
 	if !isInRange {
-		return 0, fmt.Errorf("parse %s: %v is not between 0 and 100", path, val)
+		return 0, fmt.Errorf("parse %s: %v is not between 0 and 100", covFile, val)
 	}
 	return val, nil
 }
