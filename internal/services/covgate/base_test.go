@@ -66,7 +66,8 @@ func TestFindRequirement_ComparesListedPackagesOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	//nolint:exhaustruct // test uses partial initialization
-	required, err := findRequirement("added", checkPackageCtx{policy: policy, base: base})
+	ctx := checkPackageCtx{policy: policy, base: base}
+	required, err := findRequirement("added", ctx)
 	if err != nil || required.percent != 80 {
 		t.Errorf("unlisted package: requirement = %+v, %v; want 80", required, err)
 	}
