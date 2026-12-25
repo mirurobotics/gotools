@@ -22,8 +22,9 @@ func NewCovgateCommand() *cobra.Command {
 			"with coverage instrumentation, and checks " +
 			"per-package coverage against thresholds. " +
 			"Every package must meet min_coverage from " +
-			repoconfig.FileName + "; a .covgate can only raise that. " +
-			"Packages in coverage_exempt or coverage_below_min have no .covgate.",
+			repoconfig.FileName + "; a .covgate can only raise that, " +
+			"except for packages in coverage_below_min. " +
+			"Packages in coverage_exempt have no .covgate.",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			cfg, err := repoconfig.Load(".")
 			if err != nil {
