@@ -1,8 +1,7 @@
 package commands
 
 import (
-	"io"
-	"os"
+	"bytes"
 	"strings"
 	"testing"
 
@@ -17,21 +16,21 @@ func TestCommands_RunTools(t *testing.T) {
 			"else echo \"git $*\"; fi\n"
 	)
 	tests := []struct {
-		args string
-		want string
+		args, want, skipped string
 	}{
 		{
 			"coverage --no-html foo",
 			"go test -coverprofile=coverage.out -coverpkg=./pkg/foo ./pkg/foo\n",
+			"-html",
 		},
-		{"deps update", "go get -u ./...\n"},
-		{"lint --no-golangci --deadcode=false", "go mod tidy\n"},
-		{"tag current", "git describe --exact-match --tags HEAD\n"},
-		{"tag latest", "v9.0.0\n"},
-		{"tag latest x", "x1.1.0-rc1\n"},
-		{"tag previous", "v9.0.0\n"},
-		{"tag previous x", "x1.0.0\n"},
-		{"test -- -v", "go test ./... -v\n"},
+		{"deps update", "go get -u ./...\n", ""},
+		{"lint --no-golangci --deadcode=false", "go mod tidy\n", "golangci-lint"},
+		{"tag current", "git describe --exact-match --tags HEAD\n", ""},
+		{"tag latest", "v9.0.0\n", ""},
+		{"tag latest x", "x1.1.0-rc1\n", ""},
+		{"tag previous", "v9.0.0\n", ""},
+		{"tag previous x", "x1.0.0\n", ""},
+		{"test -- -v", "go test ./... -v\n", ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.args, func(t *testing.T) {
@@ -41,6 +40,9 @@ func TestCommands_RunTools(t *testing.T) {
 			out, err := execute(t, tc.args)
 			if err != nil || !strings.Contains(out, tc.want) {
 				t.Errorf("output = %q, %v; want %q", out, err, tc.want)
+			}
+			if tc.skipped != "" && strings.Contains(out, tc.skipped) {
+				t.Errorf("output = %q, want no %q", out, tc.skipped)
 			}
 
 			testutil.FakeTool(t, "go", "exit 1\n")
@@ -72,24 +74,10 @@ func TestCommands_CoverageThresholds(t *testing.T) {
 
 func execute(t *testing.T, args string) (string, error) {
 	t.Helper()
-	stdout := os.Stdout
-	defer func() { os.Stdout = stdout }()
-	file, err := os.CreateTemp(t.TempDir(), "stdout")
-	if err != nil {
-		t.Fatal(err)
-	}
-	os.Stdout = file
-
+	var out bytes.Buffer
 	root := NewRootCommand()
+	root.SetOut(&out)
 	root.SetArgs(strings.Fields(args))
-	runErr := root.Execute()
-	defer func() { _ = file.Close() }()
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		t.Fatal(err)
-	}
-	data, err := io.ReadAll(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(data), runErr
+	err := root.Execute()
+	return out.String(), err
 }

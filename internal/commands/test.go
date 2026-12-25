@@ -26,7 +26,7 @@ func NewTestCommand() *cobra.Command {
 		}
 		return gotest.Run(gotest.Opts{
 			ExtraArgs: args,
-			Out:       os.Stdout,
+			Out:       cmd.OutOrStdout(),
 			Err:       os.Stderr,
 		})
 	}

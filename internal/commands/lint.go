@@ -24,8 +24,8 @@ func NewLintCommand() *cobra.Command {
 			"By default, runs in fix mode. " +
 			"Use --fix=false for CI (check-only) mode. " +
 			"--no-tidy skips go mod tidy.",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			opts.Out = os.Stdout
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			opts.Out = cmd.OutOrStdout()
 			opts.Err = os.Stderr
 			return lint.RunLint(opts)
 		},

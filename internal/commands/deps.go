@@ -30,8 +30,8 @@ func newUpdateCommand() *cobra.Command {
 		Short: "Update all Go dependencies",
 		Long: "Runs go get -u ./..., go mod tidy, " +
 			"and go mod verify.",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			return deps.RunUpdate(os.Stdout, os.Stderr)
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return deps.RunUpdate(cmd.OutOrStdout(), os.Stderr)
 		},
 	}
 }

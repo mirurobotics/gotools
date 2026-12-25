@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/covgate"
 
 	"github.com/spf13/cobra"
@@ -20,8 +18,8 @@ func NewCovgateCommand() *cobra.Command {
 		Long: "Discovers .covgate files, runs tests " +
 			"with coverage instrumentation, and checks " +
 			"per-package coverage against thresholds.",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			opts.Out = os.Stdout
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			opts.Out = cmd.OutOrStdout()
 			return covgate.Run(opts)
 		},
 	}

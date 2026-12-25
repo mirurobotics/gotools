@@ -19,14 +19,14 @@ func NewCheckCommand() *cobra.Command {
 		Short: "Run the custom Go linter",
 		Long: "Run Miru's custom Go linter checks " +
 			"on the specified directory.",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			opts.Out = os.Stdout
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			opts.Out = cmd.OutOrStdout()
 			opts.Err = os.Stderr
 			summary, err := lint.RunCheck(opts)
 			if err != nil {
 				return err
 			}
-			exitCode := lint.SummarizeOutcome(os.Stdout, opts.DoFix, summary)
+			exitCode := lint.SummarizeOutcome(cmd.OutOrStdout(), opts.DoFix, summary)
 			if exitCode != 0 {
 				return errors.New("check failed")
 			}
