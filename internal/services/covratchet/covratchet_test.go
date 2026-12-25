@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
-	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -82,15 +81,11 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 }
 
 func TestRatchetPackage_New(t *testing.T) {
-	ctx := ctx80()
-	ctx.policy.BelowMin = []string{"listed"}
-	for relPkg, coverage := range map[string]float64{
-		"at-min": 80, "above-min": 85, "listed": 60,
-	} {
+	for relPkg, coverage := range map[string]float64{"at-min": 80, "above-min": 85} {
 		path := filepath.Join(testutil.MakePkgDir(t, relPkg), ".covgate")
 		//nolint:exhaustruct // test uses partial initialization
 		run := runner{measure: fakeMeasure(coverage)}
-		res := run.ratchetPackage(modName+"/"+relPkg, ctx)
+		res := run.ratchetPackage(modName+"/"+relPkg, ctx80())
 		if res.updated != 1 || !strings.Contains(res.output, "NEW") {
 			t.Errorf("%s: updated = %d: %s", relPkg, res.updated, res.output)
 		}
@@ -267,6 +262,5 @@ func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error
 }
 
 func ctx80() ratchetCtx {
-	policy := repoconfig.CoveragePolicy{Min: 80, Exempt: nil, BelowMin: nil}
-	return ratchetCtx{module: modName, srcPrefix: "", testDir: "", policy: policy}
+	return ratchetCtx{module: modName, srcPrefix: "", testDir: "", minCoverage: 80}
 }

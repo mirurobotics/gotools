@@ -13,8 +13,8 @@ import (
 const FileName = "gotools.yaml"
 
 type Config struct {
-	Sections map[string]map[string]string
-	Coverage CoveragePolicy
+	Sections    map[string]map[string]string
+	MinCoverage float64
 }
 
 func Load(dir string) (Config, error) {
@@ -29,14 +29,14 @@ func Load(dir string) (Config, error) {
 
 func parse(path string, data []byte) (Config, error) {
 	var raw struct {
-		Coverage CoveragePolicy                `yaml:",inline"`
-		Sections map[string]map[string]*string `yaml:",inline"`
+		MinCoverage float64                       `yaml:"min_coverage"`
+		Sections    map[string]map[string]*string `yaml:",inline"`
 	}
-	raw.Coverage.Min = lowestMinCoverage
+	raw.MinCoverage = lowestMinCoverage
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return Config{}, fmt.Errorf("parse %s: %w", path, err)
 	}
-	if err := raw.Coverage.validate(); err != nil {
+	if err := validateMinCoverage(raw.MinCoverage); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	sections := make(map[string]map[string]string, len(raw.Sections))
@@ -47,7 +47,7 @@ func parse(path string, data []byte) (Config, error) {
 		}
 		sections[name] = section
 	}
-	return Config{Sections: sections, Coverage: raw.Coverage}, nil
+	return Config{Sections: sections, MinCoverage: raw.MinCoverage}, nil
 }
 
 func toSection(

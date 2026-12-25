@@ -9,7 +9,6 @@ import (
 
 func TestLoad(t *testing.T) {
 	noSections := map[string]map[string]string{}
-	policy80 := CoveragePolicy{Min: 80, Exempt: nil, BelowMin: nil}
 	//nolint:exhaustruct // test uses partial initialization
 	tests := []struct {
 		name    string
@@ -20,7 +19,7 @@ func TestLoad(t *testing.T) {
 		{
 			name:  "missing file",
 			setup: func(*testing.T, string) {},
-			want:  Config{Sections: noSections, Coverage: policy80},
+			want:  Config{Sections: noSections, MinCoverage: 80},
 		},
 		{
 			name: "sections keyed by command path",
@@ -28,20 +27,15 @@ func TestLoad(t *testing.T) {
 				"lint:\n  fix: false\n  max-line-width: 100\n" +
 					"deps update:\n  paths: ./cmd\n",
 			),
-			want: Config{Coverage: policy80, Sections: map[string]map[string]string{
+			want: Config{MinCoverage: 80, Sections: map[string]map[string]string{
 				"lint":        {"fix": "false", "max-line-width": "100"},
 				"deps update": {"paths": "./cmd"},
 			}},
 		},
 		{
-			name: "coverage policy",
-			setup: writeConfig("min_coverage: 100\ncoverage_exempt: {pkg/a: mocks}\n" +
-				"coverage_below_min: [pkg/b]\n"),
-			want: Config{Sections: noSections, Coverage: CoveragePolicy{
-				Min:      100,
-				Exempt:   map[string]string{"pkg/a": "mocks"},
-				BelowMin: []string{"pkg/b"},
-			}},
+			name:  "minimum coverage",
+			setup: writeConfig("min_coverage: 90\n"),
+			want:  Config{Sections: noSections, MinCoverage: 90},
 		},
 		{name: "null value", setup: writeConfig("lint:\n  paths:\n"), wantErr: true},
 		{name: "malformed yaml", setup: writeConfig("lint: [\n"), wantErr: true},
@@ -90,16 +84,8 @@ func TestLoad(t *testing.T) {
 	}
 }
 
-func TestLoad_InvalidCoveragePolicy(t *testing.T) {
-	for _, config := range []string{
-		"min_coverage: 79.9",
-		"min_coverage: 100.1",
-		"coverage_exempt: {pkg/a: ' '}",
-		"coverage_exempt: {pkg/a: mocks}\ncoverage_below_min: [pkg/a]",
-		"coverage_below_min: {pkg/a: 70}",
-		"coverage_below_min: [./pkg/a]",
-		"coverage_exempt: {./pkg/a: mocks}",
-	} {
+func TestLoad_InvalidMinCoverage(t *testing.T) {
+	for _, config := range []string{"min_coverage: 79.9", "min_coverage: 100.1"} {
 		dir := t.TempDir()
 		writeConfig(config)(t, dir)
 		if got, err := Load(dir); err == nil {
