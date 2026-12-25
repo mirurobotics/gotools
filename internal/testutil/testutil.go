@@ -25,7 +25,7 @@ func WriteCovgateFile(t *testing.T, dir, val string) {
 }
 
 // AssertInOrder checks that each string appears in out, in the given order.
-func AssertInOrder(t *testing.T, out string, ordered ...string) {
+func AssertInOrder(t testing.TB, out string, ordered ...string) {
 	t.Helper()
 	prev, prevIdx := "", -1
 	for _, str := range ordered {
@@ -44,7 +44,7 @@ func AssertInOrder(t *testing.T, out string, ordered ...string) {
 }
 
 // AssertRowsOnce checks that each package ends exactly one line of out.
-func AssertRowsOnce(t *testing.T, out string, pkgs ...string) {
+func AssertRowsOnce(t testing.TB, out string, pkgs ...string) {
 	t.Helper()
 	for _, pkg := range pkgs {
 		if got := strings.Count(out, pkg+"\n"); got != 1 {
@@ -94,3 +94,27 @@ func HasLineWith(out, marker, contains string) bool {
 	}
 	return false
 }
+
+// FakeTool puts a shell script called name first on the PATH.
+func FakeTool(t *testing.T, name, body string) {
+	t.Helper()
+	dir := t.TempDir()
+	script := []byte("#!/bin/sh\n" + body)
+	//nolint:gosec // G306: test executable
+	if err := os.WriteFile(filepath.Join(dir, name), script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+// RecordingTB counts reported failures instead of failing the test.
+type RecordingTB struct {
+	testing.TB
+	Failures int
+}
+
+func (r *RecordingTB) Helper() {}
+
+func (r *RecordingTB) Errorf(string, ...any) { r.Failures++ }
+
+func (r *RecordingTB) Fatalf(string, ...any) { r.Failures++ }
