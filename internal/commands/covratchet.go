@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/covratchet"
 
 	"github.com/spf13/cobra"
@@ -21,8 +19,8 @@ func NewCovratchetCommand() *cobra.Command {
 			"thresholds up when actual coverage exceeds " +
 			"the current threshold. Packages without a " +
 			".covgate are skipped.",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			opts.Out = os.Stdout
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			opts.Out = cmd.OutOrStdout()
 			return covratchet.Run(opts)
 		},
 	}

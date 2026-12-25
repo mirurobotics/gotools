@@ -2,7 +2,6 @@ package commands
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/mirurobotics/gotools/internal/services/tag"
 
@@ -34,16 +33,16 @@ func newPreviousCommand() *cobra.Command {
 			"<prefix>X.Y.Z with no pre-release suffix. " +
 			"Default prefix is 'v'.",
 		Args: cobra.MaximumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix := "v"
 			if len(args) > 0 {
 				prefix = args[0]
 			}
-			result, err := tag.Previous(prefix, os.Stderr)
+			result, err := tag.Previous(prefix, cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
-			fmt.Println(result)
+			_, _ = fmt.Fprintln(cmd.OutOrStdout(), result)
 			return nil
 		},
 	}
@@ -58,16 +57,16 @@ func newLatestCommand() *cobra.Command {
 			"<prefix>X.Y.Z with optional pre-release " +
 			"suffix. Default prefix is 'v'.",
 		Args: cobra.MaximumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix := "v"
 			if len(args) > 0 {
 				prefix = args[0]
 			}
-			result, err := tag.Latest(prefix, os.Stderr)
+			result, err := tag.Latest(prefix, cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
-			fmt.Println(result)
+			_, _ = fmt.Fprintln(cmd.OutOrStdout(), result)
 			return nil
 		},
 	}
@@ -80,12 +79,12 @@ func newCurrentCommand() *cobra.Command {
 		Short: "Get exact tag on HEAD",
 		Long: "Gets the exact tag pointing at the " +
 			"current HEAD commit.",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			result, err := tag.Current(os.Stderr)
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			result, err := tag.Current(cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
-			fmt.Println(result)
+			_, _ = fmt.Fprintln(cmd.OutOrStdout(), result)
 			return nil
 		},
 	}
