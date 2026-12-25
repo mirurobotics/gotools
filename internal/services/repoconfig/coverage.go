@@ -13,9 +13,9 @@ type rawCoverage struct {
 	BelowMin map[string]*float64 `yaml:"coverage_below_min"`
 }
 
-func (raw rawCoverage) toPolicy() (CoveragePolicy, error) {
-	belowMin := make(map[string]float64, len(raw.BelowMin))
-	for pkg, score := range raw.BelowMin {
+func (r rawCoverage) toPolicy() (CoveragePolicy, error) {
+	belowMin := make(map[string]float64, len(r.BelowMin))
+	for pkg, score := range r.BelowMin {
 		if score == nil {
 			return CoveragePolicy{}, fmt.Errorf(
 				"coverage_below_min: %s: missing score", pkg,
@@ -23,7 +23,7 @@ func (raw rawCoverage) toPolicy() (CoveragePolicy, error) {
 		}
 		belowMin[pkg] = *score
 	}
-	policy := CoveragePolicy{Min: raw.Min, Exempt: raw.Exempt, BelowMin: belowMin}
+	policy := CoveragePolicy{Min: r.Min, Exempt: r.Exempt, BelowMin: belowMin}
 	return policy, policy.validate()
 }
 
