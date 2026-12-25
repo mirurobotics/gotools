@@ -41,10 +41,15 @@ func TestFilterDeadcodeOutput(t *testing.T) {
 	}
 }
 
-func TestRunGofumpt_Check(t *testing.T) {
+func TestRunGofumpt(t *testing.T) {
 	testutil.FakeTool(t, "go", "[ \"$*\" = 'tool gofumpt -l .' ]\n")
 	if err := RunGofumpt(io.Discard, io.Discard, false); err != nil {
 		t.Errorf("formatted files: %v", err)
+	}
+
+	testutil.FakeTool(t, "go", "[ \"$*\" = 'tool gofumpt -w .' ]\n")
+	if err := RunGofumpt(io.Discard, io.Discard, true); err != nil {
+		t.Errorf("fix: %v", err)
 	}
 
 	testutil.FakeTool(t, "go", "echo foo.go\n")
@@ -97,7 +102,8 @@ func TestRunDeadcode_NoSuchPackage_ErrorWrittenToErrW(t *testing.T) {
 }
 
 func TestRunDeadcode_Findings(t *testing.T) {
-	testutil.FakeTool(t, "go", "echo 'foo.go:1:1: unreachable func: f'\n")
+	testutil.FakeTool(t, "go", "[ \"$*\" = 'tool deadcode -test ./...' ] &&\n"+
+		"echo 'foo.go:1:1: unreachable func: f'\n")
 	var out bytes.Buffer
 	if err := RunDeadcode(&out, io.Discard, ""); err == nil {
 		t.Error("expected error for dead code")
