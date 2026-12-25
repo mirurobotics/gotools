@@ -2,6 +2,8 @@ package repoconfig
 
 import (
 	"fmt"
+	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -20,6 +22,11 @@ func (p CoveragePolicy) validate() error {
 		return fmt.Errorf(
 			"min_coverage: %v is not between %v and 100", p.Min, lowestMinCoverage,
 		)
+	}
+	for _, pkg := range slices.Concat(slices.Collect(maps.Keys(p.Exempt)), p.BelowMin) {
+		if !fs.ValidPath(pkg) {
+			return fmt.Errorf("%s: want a path like pkg/a from the module root", pkg)
+		}
 	}
 	for pkg, reason := range p.Exempt {
 		if strings.TrimSpace(reason) == "" {

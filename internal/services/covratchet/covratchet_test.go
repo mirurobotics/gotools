@@ -2,13 +2,16 @@ package covratchet
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -69,12 +72,67 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 		},
 	}
 
-	res := run.ratchetPackage(pkgName, modName, "", "")
+	res := run.ratchetPackage(pkgName, ctx80())
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
 	}
 	if !strings.Contains(res.output, "FAIL") {
 		t.Errorf("missing FAIL: %s", res.output)
+	}
+}
+
+func TestRatchetPackage_New(t *testing.T) {
+	ctx := ctx80()
+	ctx.policy.BelowMin = []string{"listed"}
+	for relPkg, coverage := range map[string]float64{
+		"at-min": 80, "above-min": 85, "listed": 60,
+	} {
+		path := filepath.Join(testutil.MakePkgDir(t, relPkg), ".covgate")
+		//nolint:exhaustruct // test uses partial initialization
+		run := runner{measure: fakeMeasure(coverage)}
+		res := run.ratchetPackage(modName+"/"+relPkg, ctx)
+		if res.updated != 1 || !strings.Contains(res.output, "NEW") {
+			t.Errorf("%s: updated = %d: %s", relPkg, res.updated, res.output)
+		}
+		//nolint:gosec // G304: test file read
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := fmt.Sprintf("%.1f\n", coverage); string(data) != want {
+			t.Errorf("%s: .covgate = %q, want %q", relPkg, data, want)
+		}
+	}
+}
+
+func TestRatchetPackage_New_BelowMin(t *testing.T) {
+	path := filepath.Join(testutil.MakePkgDir(t, pkgRel), ".covgate")
+
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{measure: fakeMeasure(79.9)}
+
+	res := run.ratchetPackage(pkgName, ctx80())
+	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
+		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
+	}
+	if !strings.Contains(res.output, "SKIP") {
+		t.Errorf("missing SKIP: %s", res.output)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("stat .covgate = %v, want no file", err)
+	}
+}
+
+func TestRatchetPackage_Up_BelowMin(t *testing.T) {
+	dir := testutil.MakePkgDir(t, pkgRel)
+	testutil.WriteCovgateFile(t, dir, "50.0\n")
+
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{measure: fakeMeasure(60.0)}
+
+	res := run.ratchetPackage(pkgName, ctx80())
+	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
+		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
 	}
 }
 
@@ -85,7 +143,7 @@ func TestRatchetPackage_FromZero(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{measure: fakeMeasure(85.0)}
 
-	res := run.ratchetPackage(pkgName, modName, "", "")
+	res := run.ratchetPackage(pkgName, ctx80())
 	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
 		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
 	}
@@ -111,7 +169,7 @@ func TestRatchetPackage_Up(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{measure: fakeMeasure(85.0)}
 
-	res := run.ratchetPackage(pkgName, modName, "", "")
+	res := run.ratchetPackage(pkgName, ctx80())
 	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
 		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
 	}
@@ -145,7 +203,7 @@ func TestRatchetPackage_Up_WriteError(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{measure: fakeMeasure(85.0)}
 
-	res := run.ratchetPackage(pkgName, modName, "", "")
+	res := run.ratchetPackage(pkgName, ctx80())
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
 	}
@@ -163,7 +221,7 @@ func TestRatchetPackage_CorruptedCovgate(t *testing.T) {
 			//nolint:exhaustruct // test uses partial initialization
 			run := runner{measure: fakeMeasure(85.0)}
 
-			res := run.ratchetPackage(pkgName, modName, "", "")
+			res := run.ratchetPackage(pkgName, ctx80())
 			if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 				t.Errorf(
 					"got (%d,%d,%d), want (0,0,1)",
@@ -193,7 +251,7 @@ func TestRatchetPackage_Ok(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{measure: fakeMeasure(85.0)}
 
-	res := run.ratchetPackage(pkgName, modName, "", "")
+	res := run.ratchetPackage(pkgName, ctx80())
 	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
 		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
 	}
@@ -206,4 +264,9 @@ func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error
 	return func(string, []string) (gocover.Measurement, error) {
 		return gocover.Measurement{Coverage: cov, Output: nil}, nil
 	}
+}
+
+func ctx80() ratchetCtx {
+	policy := repoconfig.CoveragePolicy{Min: 80, Exempt: nil, BelowMin: nil}
+	return ratchetCtx{module: modName, srcPrefix: "", testDir: "", policy: policy}
 }
