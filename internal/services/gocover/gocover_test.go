@@ -26,6 +26,9 @@ func TestGetThreshold(t *testing.T) {
 		{"empty file", "", true, Threshold{Percent: 0, Explicit: false}, true},
 		{"malformed", "8O.5\n", true, Threshold{Percent: 0, Explicit: false}, true},
 		{"spaces", "9 \r\n", true, Threshold{Percent: 9, Explicit: true}, false},
+		{"not a number", "NaN\n", true, Threshold{Percent: 0, Explicit: false}, true},
+		{"negative", "-0.1\n", true, Threshold{Percent: 0, Explicit: false}, true},
+		{"over hundred", "100.1\n", true, Threshold{Percent: 0, Explicit: false}, true},
 		{"hundred", "100.0\n", true, Threshold{Percent: 100.0, Explicit: true}, false},
 	}
 

@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/covgate"
 	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 
@@ -28,14 +26,14 @@ func NewCovgateCommand() *cobra.Command {
 			"Packages in coverage_exempt (package: reason) have no .covgate. " +
 			"When COVERAGE_BASE names a git ref, the .covgate of a listed package " +
 			"may not be below what that ref requires.",
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := repoconfig.Load(".")
 			if err != nil {
 				return err
 			}
 			opts.Policy = cfg.Coverage
 			opts.BaseRef = os.Getenv("COVERAGE_BASE")
-			opts.Out = os.Stdout
+			opts.Out = cmd.OutOrStdout()
 			return covgate.Run(opts)
 		},
 	}

@@ -11,32 +11,30 @@ import (
 
 func validateListedPackages(policy repoconfig.CoveragePolicy) error {
 	for pkg := range policy.Exempt {
-		if err := validateListedPackage(pkg, false); err != nil {
+		if err := validatePackagePath(pkg); err != nil {
 			return fmt.Errorf("%s: %s: %w", repoconfig.FileName, pkg, err)
+		}
+		if _, err := os.Lstat(filepath.Join(pkg, ".covgate")); err == nil {
+			return fmt.Errorf(
+				"%s: %s: is in coverage_exempt; delete its .covgate or its entry",
+				repoconfig.FileName, pkg,
+			)
 		}
 	}
 	for _, pkg := range policy.BelowMin {
-		if err := validateListedPackage(pkg, true); err != nil {
+		if err := validatePackagePath(pkg); err != nil {
 			return fmt.Errorf("%s: %s: %w", repoconfig.FileName, pkg, err)
 		}
 	}
 	return nil
 }
 
-func validateListedPackage(pkg string, wantCovgate bool) error {
+func validatePackagePath(pkg string) error {
 	if !fs.ValidPath(pkg) {
 		return fmt.Errorf("want a package path relative to the module, without ./")
 	}
 	if _, err := os.ReadDir(pkg); err != nil {
 		return fmt.Errorf("read package directory: %w", err)
-	}
-	_, err := os.Lstat(filepath.Join(pkg, ".covgate"))
-	hasCovgate := err == nil
-	if hasCovgate && !wantCovgate {
-		return fmt.Errorf("is in coverage_exempt; delete its .covgate or its entry")
-	}
-	if wantCovgate && !hasCovgate {
-		return fmt.Errorf("is in coverage_below_min; add a .covgate with its score")
 	}
 	return nil
 }
