@@ -19,7 +19,8 @@ func NewCovratchetCommand() *cobra.Command {
 		Long: "Discovers .covgate files, runs tests " +
 			"with coverage instrumentation, and ratchets " +
 			"thresholds up when actual coverage exceeds " +
-			"the current threshold.",
+			"the current threshold. Packages without a " +
+			".covgate are skipped.",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			opts.Out = os.Stdout
 			return covratchet.Run(opts)
