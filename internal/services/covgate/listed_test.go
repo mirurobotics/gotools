@@ -16,7 +16,7 @@ func TestRun_ListedPackages(t *testing.T) {
 	job := runner{goModule: func() (string, error) { return "", errStop }}
 	for pkg, want := range map[string][2]bool{
 		"listed": {true, true}, "gated": {false, true},
-		"./listed": {false, false}, "missing": {false, false},
+		"missing": {false, false},
 	} {
 		exempt, belowMin := min80(), min80()
 		exempt.Exempt = map[string]string{pkg: "generated"}

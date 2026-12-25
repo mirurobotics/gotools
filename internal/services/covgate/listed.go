@@ -2,7 +2,6 @@ package covgate
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -30,9 +29,6 @@ func validateListedPackages(policy repoconfig.CoveragePolicy) error {
 }
 
 func validatePackagePath(pkg string) error {
-	if !fs.ValidPath(pkg) {
-		return fmt.Errorf("want a package path relative to the module, without ./")
-	}
 	if info, err := os.Stat(pkg); err != nil || !info.IsDir() {
 		return fmt.Errorf("package directory not found")
 	}

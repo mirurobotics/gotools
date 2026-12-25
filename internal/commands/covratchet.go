@@ -2,6 +2,7 @@ package commands
 
 import (
 	"github.com/mirurobotics/gotools/internal/services/covratchet"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 
 	"github.com/spf13/cobra"
 )
@@ -14,12 +15,19 @@ func NewCovratchetCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "covratchet",
 		Short: "Ratchet up per-package coverage thresholds",
-		Long: "Discovers .covgate files, runs tests " +
+		Long: "Runs every package's tests " +
 			"with coverage instrumentation, and ratchets " +
 			"thresholds up when actual coverage exceeds " +
-			"the current threshold. Packages without a " +
-			".covgate are skipped.",
+			"the current threshold. Packages at or above " +
+			"min_coverage without a .covgate get one, " +
+			"and lower ones are shown as SKIP. " +
+			"Packages in coverage_exempt are left out.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			cfg, err := repoconfig.Load(".")
+			if err != nil {
+				return err
+			}
+			opts.Policy = cfg.Coverage
 			opts.Out = cmd.OutOrStdout()
 			return covratchet.Run(opts)
 		},
