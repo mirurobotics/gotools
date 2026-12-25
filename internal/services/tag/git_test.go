@@ -2,18 +2,18 @@ package tag
 
 import (
 	"io"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
 func TestGitBackedHelpers(t *testing.T) {
 	initRepo(t)
-	runGit(t, "tag", "v1.2.0")
-	runGit(t, "tag", "v1.10.0")
-	runGit(t, "tag", "v1.11.0-rc1")
+	testutil.RunGit(t, "tag", "v1.2.0")
+	testutil.RunGit(t, "tag", "v1.10.0")
+	testutil.RunGit(t, "tag", "v1.11.0-rc1")
 
 	tags, err := GitTags(nil)
 	if err != nil {
@@ -46,41 +46,17 @@ func TestGitBackedHelpers_Errors(t *testing.T) {
 
 func initRepo(t *testing.T) {
 	t.Helper()
-	isolateGit(t)
+	testutil.IsolateGit(t)
 	enterDir(t, t.TempDir())
-	runGit(t, "init", "-q")
-	runGit(t,
+	testutil.RunGit(t, "init", "-q")
+	testutil.RunGit(t,
 		"-c", "user.name=test", "-c", "user.email=test@example.com",
 		"commit", "-q", "--allow-empty", "-m", "init",
 	)
-}
-
-func isolateGit(t *testing.T) {
-	t.Helper()
-	for _, key := range []string{
-		"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
-		"GIT_COMMON_DIR", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-	} {
-		t.Setenv(key, "")
-		if err := os.Unsetenv(key); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 }
 
 func enterDir(t *testing.T, dir string) {
 	t.Helper()
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir))
 	t.Chdir(dir)
-}
-
-func runGit(t *testing.T, args ...string) {
-	t.Helper()
-	//nolint:gosec // G204: git args are fixed by the test
-	cmd := exec.CommandContext(t.Context(), "git", args...)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, out)
-	}
 }
