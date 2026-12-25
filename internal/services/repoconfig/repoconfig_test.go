@@ -34,8 +34,8 @@ func TestLoad(t *testing.T) {
 		},
 		{
 			name:  "minimum coverage",
-			setup: writeConfig("min_coverage: 90\n"),
-			want:  Config{Sections: noSections, MinCoverage: 90},
+			setup: writeConfig("min_coverage: 100\n"),
+			want:  Config{Sections: noSections, MinCoverage: 100},
 		},
 		{name: "null value", setup: writeConfig("lint:\n  paths:\n"), wantErr: true},
 		{name: "malformed yaml", setup: writeConfig("lint: [\n"), wantErr: true},
