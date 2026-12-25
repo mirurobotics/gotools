@@ -75,8 +75,8 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
 	}
-	if !strings.Contains(res.output, "FAIL") {
-		t.Errorf("missing FAIL: %s", res.output)
+	if !testutil.HasLineWith(res.output, "FAIL", "tests failed") {
+		t.Errorf("missing FAIL and the error: %s", res.output)
 	}
 }
 
@@ -111,8 +111,11 @@ func TestRatchetPackage_New_Skip(t *testing.T) {
 			return measured, nil
 		}}
 		res := run.ratchetPackage(pkgName, ctx80())
-		if res.unchanged != 1 || !strings.Contains(res.output, want) {
-			t.Errorf("%s: unchanged = %d: %s", want, res.unchanged, res.output)
+		if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
+			t.Errorf("%s: got %+v, want only unchanged", want, res)
+		}
+		if !testutil.HasLineWith(res.output, "SKIP", want) {
+			t.Errorf("missing SKIP and %q: %s", want, res.output)
 		}
 		if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%s: stat .covgate = %v, want no file", want, err)

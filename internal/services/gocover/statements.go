@@ -13,7 +13,7 @@ import (
 )
 
 func countStatements(coverFile, pkg string) (statements, error) {
-	generated, err := listGeneratedFiles(pkg)
+	handWritten, err := listHandWrittenFiles(pkg)
 	if err != nil {
 		return statements{}, err
 	}
@@ -21,35 +21,57 @@ func countStatements(coverFile, pkg string) (statements, error) {
 	if err != nil {
 		return statements{}, fmt.Errorf("parse coverage profile: %w", err)
 	}
-	var counted statements
+	counted := statements{exist: len(handWritten) > 0, covered: 0, total: 0}
 	for _, profile := range profiles {
-		if !generated[path.Base(profile.FileName)] {
+		if handWritten[path.Base(profile.FileName)] {
 			counted.addBlocks(profile.Blocks)
 		}
 	}
 	return counted, nil
 }
 
-func listGeneratedFiles(pkg string) (map[string]bool, error) {
+func listHandWrittenFiles(pkg string) (map[string]bool, error) {
 	const goFiles = `{{range .GoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}` +
 		`{{range .CgoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}`
 	out, err := ExecOutput(nil, "go", "list", "-f", goFiles, pkg)
 	if err != nil {
 		return nil, fmt.Errorf("go list %s: %w", pkg, err)
 	}
-	generated := make(map[string]bool)
+	handWritten := make(map[string]bool)
 	for _, file := range NonEmptyLines(out) {
-		mode := parser.ParseComments | parser.PackageClauseOnly
-		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, mode)
+		fset := token.NewFileSet()
+		parsed, err := parser.ParseFile(fset, file, nil, parser.ParseComments)
 		if err != nil {
 			return nil, err
 		}
-		generated[filepath.Base(file)] = ast.IsGenerated(parsed)
+		if !ast.IsGenerated(parsed) {
+			addProfiledFiles(handWritten, fset, parsed)
+		}
 	}
-	return generated, nil
+	return handWritten, nil
+}
+
+func addProfiledFiles(names map[string]bool, fset *token.FileSet, file *ast.File) {
+	ast.Inspect(file, func(node ast.Node) bool {
+		var body *ast.BlockStmt
+		switch function := node.(type) {
+		case *ast.FuncDecl:
+			if function.Name.Name == "_" {
+				return false
+			}
+			body = function.Body
+		case *ast.FuncLit:
+			body = function.Body
+		}
+		if body != nil && len(body.List) > 0 {
+			names[filepath.Base(fset.Position(node.Pos()).Filename)] = true
+		}
+		return true
+	})
 }
 
 type statements struct {
+	exist   bool
 	covered int
 	total   int
 }

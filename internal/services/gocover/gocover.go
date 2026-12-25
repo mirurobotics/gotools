@@ -141,6 +141,7 @@ func BuildTestPaths(pkg, relPkg, srcPrefix, testDir string) []string {
 	return paths
 }
 
+// Measurement leaves out generated files. Coverage means nothing without statements.
 type Measurement struct {
 	Coverage      float64
 	HasStatements bool
@@ -177,9 +178,12 @@ func MeasureWithEnv(
 		return Measurement{Coverage: 0, HasStatements: false, Output: output}, testErr
 	}
 	counted, err := countStatements(tmpPath, pkg)
+	if err != nil {
+		output = fmt.Appendf(output, "%v\n", err)
+	}
 	return Measurement{
 		Coverage:      counted.percent(),
-		HasStatements: counted.total > 0,
+		HasStatements: counted.exist,
 		Output:        output,
 	}, err
 }

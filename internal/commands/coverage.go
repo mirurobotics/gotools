@@ -15,7 +15,8 @@ func NewCoverageCommand() *cobra.Command {
 		Use:   "coverage [sub-package]",
 		Short: "Generate Go coverage report",
 		Long: "Runs tests with coverage instrumentation " +
-			"and generates a coverage report.",
+			"and generates a coverage report. " +
+			"Unlike covgate, its total includes generated files.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
