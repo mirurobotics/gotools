@@ -2,6 +2,7 @@ package linter
 
 import (
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io"
@@ -9,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mirurobotics/gotools/internal/services/lint/linter/analysis"
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/imports"
 )
 
@@ -94,13 +94,12 @@ func ProcessFile(path string, doFix bool, cfg Config) (FileResult, error) {
 		return FileResult{}, err
 	}
 
-	if analysis.IsGeneratedFile(src) {
-		return FileResult{Diags: 0, Fixed: false}, nil
-	}
-
 	input, err := reparse(path, src)
 	if err != nil {
 		return FileResult{}, err
+	}
+	if ast.IsGenerated(input.f) {
+		return FileResult{Diags: 0, Fixed: false}, nil
 	}
 
 	blocks := imports.ExtractBlocks(input.f)

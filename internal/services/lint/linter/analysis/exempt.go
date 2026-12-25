@@ -1,26 +1,11 @@
 package analysis
 
 import (
-	"bytes"
 	"go/ast"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 )
-
-// IsGeneratedFile reports whether a Code generated marker precedes the package line.
-func IsGeneratedFile(src []byte) bool {
-	for _, line := range bytes.Split(src, []byte("\n")) {
-		trimmed := bytes.TrimSpace(line)
-		if bytes.Contains(trimmed, []byte("// Code generated")) {
-			return true
-		}
-		if bytes.HasPrefix(trimmed, []byte("package ")) {
-			return false
-		}
-	}
-	return false
-}
 
 // IsLintSource returns true if the file lives under the linter's own source tree.
 func IsLintSource(filename string) bool {
