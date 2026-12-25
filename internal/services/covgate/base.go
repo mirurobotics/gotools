@@ -8,18 +8,19 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 )
 
-func loadBasePolicy(opts Opts) (basePolicy, error) {
-	base := basePolicy{ref: opts.BaseRef, policy: opts.Policy}
+func loadBasePolicy(opts Opts) (*basePolicy, error) {
 	if opts.BaseRef == "" || len(opts.Policy.BelowMin) == 0 {
-		return base, nil
+		return nil, nil
 	}
 	data, err := readAtRef(opts.BaseRef, repoconfig.FileName)
 	if err != nil {
-		return basePolicy{}, err
+		return nil, err
 	}
 	cfg, err := repoconfig.Parse(opts.BaseRef+":"+repoconfig.FileName, data)
-	base.policy = cfg.Coverage
-	return base, err
+	if err != nil {
+		return nil, err
+	}
+	return &basePolicy{ref: opts.BaseRef, policy: cfg.Coverage}, nil
 }
 
 type basePolicy struct {
@@ -27,10 +28,7 @@ type basePolicy struct {
 	policy repoconfig.CoveragePolicy
 }
 
-func (b basePolicy) rejectLowered(pkg string, current float64) error {
-	if b.ref == "" {
-		return nil
-	}
+func (b *basePolicy) rejectLowered(pkg string, current float64) error {
 	required, err := b.findRequired(pkg)
 	if err != nil {
 		return err
@@ -43,7 +41,7 @@ func (b basePolicy) rejectLowered(pkg string, current float64) error {
 	return nil
 }
 
-func (b basePolicy) findRequired(pkg string) (float64, error) {
+func (b *basePolicy) findRequired(pkg string) (float64, error) {
 	if _, ok := b.policy.Exempt[pkg]; ok {
 		return 0, nil
 	}

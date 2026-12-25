@@ -56,6 +56,22 @@ func TestRun_ReportsEveryLoweredScore(t *testing.T) {
 	}
 }
 
+func TestFindRequirement_ComparesListedPackagesOnly(t *testing.T) {
+	commitBase(t, baseConfig)
+	policy := min80()
+	policy.BelowMin = []string{"listed"}
+	//nolint:exhaustruct // test uses partial initialization
+	base, err := loadBasePolicy(Opts{Policy: policy, BaseRef: "HEAD"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	//nolint:exhaustruct // test uses partial initialization
+	required, err := findRequirement("added", checkPackageCtx{policy: policy, base: base})
+	if err != nil || required.percent != 80 {
+		t.Errorf("unlisted package: requirement = %+v, %v; want 80", required, err)
+	}
+}
+
 func TestRun_ComparesWithBaseInModuleSubdirectory(t *testing.T) {
 	commitBase(t, baseConfig)
 	t.Chdir("module")

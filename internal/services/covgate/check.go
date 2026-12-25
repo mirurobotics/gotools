@@ -21,7 +21,7 @@ type checkPackageCtx struct {
 	srcPrefix          string
 	testDir            string
 	policy             repoconfig.CoveragePolicy
-	base               basePolicy
+	base               *basePolicy
 	tightnessEnabled   bool
 	tightnessTolerance float64
 }
@@ -93,7 +93,7 @@ func findRequirement(relPkg string, ctx checkPackageCtx) (requirement, error) {
 			"is in coverage_below_min; add a .covgate with its score",
 		)
 	}
-	if isBelowMin {
+	if isBelowMin && ctx.base != nil {
 		err := ctx.base.rejectLowered(relPkg, threshold.Percent)
 		if err != nil {
 			return requirement{}, err
