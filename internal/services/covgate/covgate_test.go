@@ -240,8 +240,8 @@ func TestRun_ListedPackages(t *testing.T) {
 		exemptErr := job.run(Opts{Out: io.Discard, Policy: exempt})
 		//nolint:exhaustruct // test uses partial initialization
 		belowMinErr := job.run(Opts{Out: io.Discard, Policy: belowMin})
-		if errors.Is(exemptErr, errStop) != valid ||
-			errors.Is(belowMinErr, errStop) != valid {
+		got := [2]bool{errors.Is(exemptErr, errStop), errors.Is(belowMinErr, errStop)}
+		if got != [2]bool{valid, valid} {
 			t.Errorf("%q: valid = %v, got %v, %v", pkg, valid, exemptErr, belowMinErr)
 		}
 	}
