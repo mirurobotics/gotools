@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/lint"
 
 	"github.com/spf13/cobra"
@@ -26,7 +24,7 @@ func NewLintCommand() *cobra.Command {
 			"--no-tidy skips go mod tidy.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			opts.Out = cmd.OutOrStdout()
-			opts.Err = os.Stderr
+			opts.Err = cmd.ErrOrStderr()
 			return lint.RunLint(opts)
 		},
 	}

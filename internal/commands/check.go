@@ -2,7 +2,6 @@ package commands
 
 import (
 	"errors"
-	"os"
 
 	"github.com/mirurobotics/gotools/internal/services/lint"
 
@@ -21,7 +20,7 @@ func NewCheckCommand() *cobra.Command {
 			"on the specified directory.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			opts.Out = cmd.OutOrStdout()
-			opts.Err = os.Stderr
+			opts.Err = cmd.ErrOrStderr()
 			summary, err := lint.RunCheck(opts)
 			if err != nil {
 				return err

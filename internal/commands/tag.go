@@ -2,7 +2,6 @@ package commands
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/mirurobotics/gotools/internal/services/tag"
 
@@ -39,7 +38,7 @@ func newPreviousCommand() *cobra.Command {
 			if len(args) > 0 {
 				prefix = args[0]
 			}
-			result, err := tag.Previous(prefix, os.Stderr)
+			result, err := tag.Previous(prefix, cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
@@ -63,7 +62,7 @@ func newLatestCommand() *cobra.Command {
 			if len(args) > 0 {
 				prefix = args[0]
 			}
-			result, err := tag.Latest(prefix, os.Stderr)
+			result, err := tag.Latest(prefix, cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}
@@ -81,7 +80,7 @@ func newCurrentCommand() *cobra.Command {
 		Long: "Gets the exact tag pointing at the " +
 			"current HEAD commit.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			result, err := tag.Current(os.Stderr)
+			result, err := tag.Current(cmd.ErrOrStderr())
 			if err != nil {
 				return err
 			}

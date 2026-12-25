@@ -60,12 +60,16 @@ func TestNewCheckCommand_FailsOnViolations(t *testing.T) {
 	if err := os.WriteFile("foo/foo.go", source, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := execute(t, "check --path foo --rule collapse"); err == nil {
+	out, err := execute(t, "check --path foo --rule collapse")
+	if err == nil {
 		t.Error("expected error for a violation")
 	}
-	if _, err := execute(t, "check --path foo --rule collapse --fix"); err != nil {
+	testutil.AssertRowsOnce(t, out, "1 violation(s) found.")
+	out, err = execute(t, "check --path foo --rule collapse --fix")
+	if err != nil {
 		t.Errorf("fixed violation: %v", err)
 	}
+	testutil.AssertRowsOnce(t, out, "1 file(s) fixed.")
 	if _, err := execute(t, "check --path foo --rule nonexistent"); err == nil {
 		t.Error("expected error for an unknown rule")
 	}

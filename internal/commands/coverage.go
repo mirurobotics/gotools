@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/coverage"
 
 	"github.com/spf13/cobra"
@@ -24,7 +22,7 @@ func NewCoverageCommand() *cobra.Command {
 				opts.SubPkg = args[0]
 			}
 			opts.Out = cmd.OutOrStdout()
-			opts.Err = os.Stderr
+			opts.Err = cmd.ErrOrStderr()
 			return coverage.Run(opts)
 		},
 	}

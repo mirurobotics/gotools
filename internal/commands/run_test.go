@@ -59,10 +59,12 @@ func TestCommands_CoverageThresholds(t *testing.T) {
 		"package mypkg\n\nimport \"testing\"\n\nfunc TestF(*testing.T) { F() }\n")
 	testutil.WriteCovgateFile(t, "mypkg", "90.0\n")
 
-	if _, err := execute(t, "covgate"); err == nil {
+	out, err := execute(t, "covgate")
+	if err == nil {
 		t.Error("covgate: expected error for a loose .covgate")
 	}
-	out, err := execute(t, "covratchet")
+	testutil.AssertInOrder(t, out, "LOOSE", "100.0%", "90.0%", "mypkg")
+	out, err = execute(t, "covratchet")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/gotest"
 
 	"github.com/spf13/cobra"
@@ -27,7 +25,7 @@ func NewTestCommand() *cobra.Command {
 		return gotest.Run(gotest.Opts{
 			ExtraArgs: args,
 			Out:       cmd.OutOrStdout(),
-			Err:       os.Stderr,
+			Err:       cmd.ErrOrStderr(),
 		})
 	}
 
