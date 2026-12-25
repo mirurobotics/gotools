@@ -143,10 +143,9 @@ func TestCheckPackage_Exempt(t *testing.T) {
 }
 
 func TestCheckPackage_Policy(t *testing.T) {
-	testutil.MakePkgDirs(t, "gated", "listed", "bare", "nan")
+	testutil.MakePkgDirs(t, "gated", "listed", "bare")
 	testutil.WriteCovgateFile(t, "gated", "70.0\n")
 	testutil.WriteCovgateFile(t, "listed", "60.0\n")
-	testutil.WriteCovgateFile(t, "nan", "NaN\n")
 	policy := min80()
 	policy.BelowMin = []string{"listed", "bare"}
 	//nolint:exhaustruct // test uses partial initialization
@@ -162,7 +161,6 @@ func TestCheckPackage_Policy(t *testing.T) {
 		{"listed at min", "listed", 80, "remove it from coverage_below_min"},
 		{"covgate file under min", "gated", 90, "is below min_coverage"},
 		{"listed without a covgate file", "bare", 60, "add a .covgate"},
-		{"covgate file out of range", "nan", 90, "is not between 0 and 100"},
 	}
 	for _, tc := range tests {
 		//nolint:exhaustruct // test uses partial initialization

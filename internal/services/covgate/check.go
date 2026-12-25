@@ -87,12 +87,6 @@ func findRequirement(
 	if err != nil {
 		return requirement{}, err
 	}
-	inRange := threshold.Percent >= 0 && threshold.Percent <= 100
-	if !inRange {
-		return requirement{}, fmt.Errorf(
-			".covgate %v is not between 0 and 100", threshold.Percent,
-		)
-	}
 	isBelowMin := slices.Contains(policy.BelowMin, relPkg)
 	if isBelowMin && !threshold.Explicit {
 		return requirement{}, fmt.Errorf(
