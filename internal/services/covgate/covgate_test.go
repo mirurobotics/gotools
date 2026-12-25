@@ -236,12 +236,13 @@ func TestRun_ListedPackages(t *testing.T) {
 		exempt, belowMin := min80(), min80()
 		exempt.Exempt = map[string]string{pkg: "generated"}
 		belowMin.BelowMin = map[string]float64{pkg: 50}
-		for _, policy := range []repoconfig.CoveragePolicy{exempt, belowMin} {
-			//nolint:exhaustruct // test uses partial initialization
-			err := job.run(Opts{Out: io.Discard, Policy: policy})
-			if errors.Is(err, errStop) != valid {
-				t.Errorf("listing %+v: valid = %v, got error %v", policy, valid, err)
-			}
+		//nolint:exhaustruct // test uses partial initialization
+		exemptErr := job.run(Opts{Out: io.Discard, Policy: exempt})
+		//nolint:exhaustruct // test uses partial initialization
+		belowMinErr := job.run(Opts{Out: io.Discard, Policy: belowMin})
+		if errors.Is(exemptErr, errStop) != valid ||
+			errors.Is(belowMinErr, errStop) != valid {
+			t.Errorf("%q: valid = %v, got %v, %v", pkg, valid, exemptErr, belowMinErr)
 		}
 	}
 }
