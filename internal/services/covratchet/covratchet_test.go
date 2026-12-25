@@ -132,14 +132,19 @@ func TestRatchetPackage_New_Skip(t *testing.T) {
 }
 
 func TestRatchetPackage_Existing_NoStatements(t *testing.T) {
-	testutil.WriteCovgateFile(t, testutil.MakePkgDir(t, pkgRel), "90.0\n")
+	dir := testutil.MakePkgDir(t, pkgRel)
+	testutil.WriteCovgateFile(t, dir, "90.0\n")
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{measure: func(string, []string) (gocover.Measurement, error) {
 		return gocover.Measurement{}, nil
 	}}
 	res := run.ratchetPackage(pkgName, ctx80())
-	if res.updated != 0 || !strings.Contains(res.output, "SKIP       90.0%") {
+	want := "SKIP       90.0%         \u2014  internal/foo (no statements)\n"
+	if res.updated != 0 || res.output != want {
 		t.Errorf("updated = %d: %q", res.updated, res.output)
+	}
+	if current, err := gocover.LookupThreshold(dir); err != nil || current != 90 {
+		t.Errorf("LookupThreshold() = %v, %v, want 90", current, err)
 	}
 }
 
