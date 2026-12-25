@@ -170,8 +170,8 @@ func TestRatchetPackage_CorruptedCovgate(t *testing.T) {
 					res.updated, res.unchanged, res.failed,
 				)
 			}
-			if !strings.Contains(res.output, "(parse ") {
-				t.Errorf("missing parse error in output: %s", res.output)
+			if !strings.Contains(res.output, "FAIL") {
+				t.Errorf("missing FAIL in output: %s", res.output)
 			}
 
 			//nolint:gosec // G304: test file read

@@ -33,8 +33,8 @@ func validatePackagePath(pkg string) error {
 	if !fs.ValidPath(pkg) {
 		return fmt.Errorf("want a package path relative to the module, without ./")
 	}
-	if _, err := os.ReadDir(pkg); err != nil {
-		return fmt.Errorf("read package directory: %w", err)
+	if info, err := os.Stat(pkg); err != nil || !info.IsDir() {
+		return fmt.Errorf("package directory not found")
 	}
 	return nil
 }

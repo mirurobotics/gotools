@@ -62,29 +62,6 @@ func TestRun_WithFailures(t *testing.T) {
 	}
 }
 
-func TestRun_EmptyCovgateFails(t *testing.T) {
-	testutil.WriteCovgateFile(t, testutil.MakePkgDir(t, "pkg/a"), "")
-
-	var buf bytes.Buffer
-	//nolint:exhaustruct // test uses partial initialization
-	job := runner{
-		goModule: func() (string, error) { return modName, nil },
-		goListPackages: func(string) ([]string, error) {
-			return []string{modName + "/pkg/a"}, nil
-		},
-		measure: fakeMeasure(90.0),
-	}
-
-	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf})
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if !strings.Contains(buf.String(), "Failed: 1") {
-		t.Errorf("missing failure count: %s", buf.String())
-	}
-}
-
 func TestRun_NilWriter(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	job := runner{

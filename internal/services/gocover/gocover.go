@@ -106,7 +106,7 @@ func ParseThreshold(path string, data []byte) (float64, error) {
 	}
 	isInRange := val >= 0 && val <= 100
 	if !isInRange {
-		return 0, fmt.Errorf("parse %s: %v is not between 0 and 100", covFile, val)
+		return 0, fmt.Errorf("parse %s: %v is not between 0 and 100", path, val)
 	}
 	return val, nil
 }
