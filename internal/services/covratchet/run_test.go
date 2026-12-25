@@ -121,7 +121,7 @@ func TestRun_PublicWrapper_HappyPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run: %v\n%s", err, buf.String())
 	}
-	if !strings.Contains(buf.String(), "Done.") {
-		t.Errorf("missing 'Done.' summary: %s", buf.String())
+	if !strings.Contains(buf.String(), "Updated: 1") {
+		t.Errorf("missing 'Updated: 1' summary: %s", buf.String())
 	}
 }

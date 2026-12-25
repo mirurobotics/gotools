@@ -7,8 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
 )
@@ -103,9 +101,14 @@ func (r *runner) runPackages(
 func (r *runner) ratchetPackage(pkg, module, srcPrefix, testDir string) ratchetResult {
 	relPkg := gocover.RelPkg(pkg, module)
 	pkgDir := "./" + relPkg
-	covgateFile := pkgDir + "/.covgate"
 
-	current := readCovgate(covgateFile)
+	current, err := gocover.LookupThreshold(pkgDir)
+	if err != nil {
+		line := fmt.Sprintf(
+			"%-6s  %8s  %8s  %s (%v)\n", "FAIL", "\u2014", "\u2014", relPkg, err,
+		)
+		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
+	}
 	testPaths := gocover.BuildTestPaths(pkg, relPkg, srcPrefix, testDir)
 	measured, err := r.measure(pkg, testPaths)
 	if err != nil {
@@ -113,7 +116,7 @@ func (r *runner) ratchetPackage(pkg, module, srcPrefix, testDir string) ratchetR
 		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 	}
 
-	return ratchetExisting(covgateFile, current, measured.Coverage, relPkg)
+	return ratchetExisting(pkgDir+"/.covgate", current, measured.Coverage, relPkg)
 }
 
 func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
@@ -143,39 +146,22 @@ func keepWithCovgate(pkgs []string, module string) []string {
 	})
 }
 
-func readCovgate(path string) string {
-	//nolint:gosec // G304: trusted file path
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(strings.Split(string(data), "\n")[0])
-}
-
 func ratchetExisting(
-	covgateFile, current string, actual float64, relPkg string,
+	covgateFile string, current, actual float64, relPkg string,
 ) ratchetResult {
-	currentVal, err := strconv.ParseFloat(current, 64)
-	if err != nil {
-		line := fmt.Sprintf(
-			"%-6s  %7s%%  %7.1f%%  %s (parse .covgate: %v)\n",
-			"FAIL", current, actual, relPkg, err,
-		)
-		return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
-	}
-	if actual > currentVal {
+	if actual > current {
 		if err := writeCovgate(covgateFile, actual); err != nil {
 			line := fmt.Sprintf(
-				"%-6s  %7s%%  %7.1f%%  %s (%v)\n",
+				"%-6s  %7.1f%%  %7.1f%%  %s (%v)\n",
 				"FAIL", current, actual, relPkg, err,
 			)
 			return ratchetResult{output: line, updated: 0, unchanged: 0, failed: 1}
 		}
-		line := fmt.Sprintf("%-6s  %7s%%  %7.1f%%  %s\n", "UP", current, actual, relPkg)
+		line := fmt.Sprintf("%-6s  %7.1f%%  %7.1f%%  %s\n", "UP", current, actual, relPkg)
 		return ratchetResult{output: line, updated: 1, unchanged: 0, failed: 0}
 	}
 
-	line := fmt.Sprintf("%-6s  %7s%%  %7.1f%%  %s\n", "OK", current, actual, relPkg)
+	line := fmt.Sprintf("%-6s  %7.1f%%  %7.1f%%  %s\n", "OK", current, actual, relPkg)
 	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }
 
