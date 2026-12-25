@@ -15,7 +15,7 @@ func TestRun_ListedPackages(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	job := runner{goModule: func() (string, error) { return "", errStop }}
 	for pkg, want := range map[string][2]bool{
-		"listed": {true, false}, "gated": {false, true},
+		"listed": {true, true}, "gated": {false, true},
 		"./listed": {false, false}, "missing": {false, false},
 	} {
 		exempt, belowMin := min80(), min80()
