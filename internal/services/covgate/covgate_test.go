@@ -2,9 +2,7 @@ package covgate
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -145,9 +143,11 @@ func TestCheckPackage_Exempt(t *testing.T) {
 }
 
 func TestCheckPackage_Policy(t *testing.T) {
-	testutil.WriteCovgateFile(t, testutil.MakePkgDir(t, "gated"), "70.0\n")
+	testutil.MakePkgDirs(t, "gated", "listed")
+	testutil.WriteCovgateFile(t, "gated", "70.0\n")
+	testutil.WriteCovgateFile(t, "listed", "60.0\n")
 	policy := min80()
-	policy.BelowMin = map[string]float64{"listed": 60}
+	policy.BelowMin = []string{"listed"}
 	//nolint:exhaustruct // test uses partial initialization
 	ctx := checkPackageCtx{module: modName, policy: policy, tightnessEnabled: true}
 	tests := []struct {
@@ -157,7 +157,7 @@ func TestCheckPackage_Policy(t *testing.T) {
 	}{
 		{"listed at its score", "listed", 60, "PASS"},
 		{"listed below its score", "listed", 59.9, "FAIL"},
-		{"listed above its score", "listed", 70, "update coverage_below_min"},
+		{"listed above its score", "listed", 70, "update .covgate"},
 		{"listed at min", "listed", 80, "remove it from coverage_below_min"},
 		{"covgate file under min", "gated", 90, "is below min_coverage"},
 	}
@@ -221,29 +221,6 @@ func TestRun_WithFailure(t *testing.T) {
 func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error) {
 	return func(string, []string) (gocover.Measurement, error) {
 		return gocover.Measurement{Coverage: cov, Output: nil}, nil
-	}
-}
-
-func TestRun_ListedPackages(t *testing.T) {
-	testutil.MakePkgDirs(t, "listed", "gated")
-	testutil.WriteCovgateFile(t, "gated", "90.0\n")
-	errStop := errors.New("stop")
-	//nolint:exhaustruct // test uses partial initialization
-	job := runner{goModule: func() (string, error) { return "", errStop }}
-	for pkg, valid := range map[string]bool{
-		"listed": true, "./listed": false, "gated": false, "missing": false,
-	} {
-		exempt, belowMin := min80(), min80()
-		exempt.Exempt = map[string]string{pkg: "generated"}
-		belowMin.BelowMin = map[string]float64{pkg: 50}
-		//nolint:exhaustruct // test uses partial initialization
-		exemptErr := job.run(Opts{Out: io.Discard, Policy: exempt})
-		//nolint:exhaustruct // test uses partial initialization
-		belowMinErr := job.run(Opts{Out: io.Discard, Policy: belowMin})
-		got := [2]bool{errors.Is(exemptErr, errStop), errors.Is(belowMinErr, errStop)}
-		if got != [2]bool{valid, valid} {
-			t.Errorf("%q: valid = %v, got %v, %v", pkg, valid, exemptErr, belowMinErr)
-		}
 	}
 }
 

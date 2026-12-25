@@ -2,6 +2,7 @@ package covgate
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,31 +75,26 @@ func (r *runner) checkTests(relPkg string, testPaths []string) checkResult {
 }
 
 type requirement struct {
-	percent float64
-	source  requirementSource
+	percent    float64
+	isExplicit bool
+	isBelowMin bool
 }
 
 func findRequirement(
 	relPkg string, policy repoconfig.CoveragePolicy,
 ) (requirement, error) {
-	if score, ok := policy.BelowMin[relPkg]; ok {
-		return requirement{score, fromBelowMin}, nil
-	}
 	threshold, err := gocover.GetThreshold("./"+relPkg, policy.Min)
 	if err != nil {
 		return requirement{}, err
 	}
-	if !threshold.Explicit {
-		return requirement{policy.Min, fromMinCoverage}, nil
-	}
-	meetsMin := threshold.Percent >= policy.Min
-	if !meetsMin {
+	isBelowMin := slices.Contains(policy.BelowMin, relPkg)
+	if threshold.Percent < policy.Min && !isBelowMin {
 		return requirement{}, fmt.Errorf(
-			".covgate %.1f is below min_coverage %.1f; raise it or delete it",
+			".covgate %.1f is below min_coverage %.1f; raise it",
 			threshold.Percent, policy.Min,
 		)
 	}
-	return requirement{threshold.Percent, fromCovgateFile}, nil
+	return requirement{threshold.Percent, threshold.Explicit, isBelowMin}, nil
 }
 
 func thresholdFailedResult(relPkg string, err error) checkResult {
@@ -124,14 +120,6 @@ func testsFailedResult(
 	return checkResult{b.String(), false, elapsed}
 }
 
-type requirementSource string
-
-const (
-	fromMinCoverage requirementSource = "min_coverage in " + repoconfig.FileName
-	fromBelowMin    requirementSource = "coverage_below_min in " + repoconfig.FileName
-	fromCovgateFile requirementSource = ".covgate"
-)
-
 type verdict struct {
 	status string
 	suffix string
@@ -143,18 +131,18 @@ func judgeCoverage(
 	if coverage < required.percent {
 		return verdict{"FAIL", ""}
 	}
-	if required.source == fromBelowMin && coverage >= ctx.policy.Min {
+	if required.isBelowMin && coverage >= ctx.policy.Min {
 		return verdict{"FAIL", fmt.Sprintf(
-			" (meets min_coverage %.1f; remove it from %s)",
-			ctx.policy.Min, required.source,
+			" (meets min_coverage %.1f; remove it from coverage_below_min in %s)",
+			ctx.policy.Min, repoconfig.FileName,
 		)}
 	}
 	gap := coverage - required.percent
-	canLag := ctx.tightnessEnabled && required.source != fromMinCoverage
+	canLag := ctx.tightnessEnabled && required.isExplicit
 	if canLag && gap > ctx.tightnessTolerance {
 		return verdict{"LOOSE", fmt.Sprintf(
-			" (required lags actual by %.1fpp; update %s to >= %.1f)",
-			gap, required.source, coverage-ctx.tightnessTolerance,
+			" (required lags actual by %.1fpp; update .covgate to >= %.1f)",
+			gap, coverage-ctx.tightnessTolerance,
 		)}
 	}
 	return verdict{"PASS", ""}
