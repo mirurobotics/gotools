@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
 func TestFilterDeadcodeOutput(t *testing.T) {
@@ -37,6 +39,25 @@ func TestFilterDeadcodeOutput(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRunGofumpt(t *testing.T) {
+	testutil.FakeTool(t, "go", "[ \"$*\" = 'tool gofumpt -l .' ]\n")
+	if err := RunGofumpt(io.Discard, io.Discard, false); err != nil {
+		t.Errorf("formatted files: %v", err)
+	}
+
+	testutil.FakeTool(t, "go", "[ \"$*\" = 'tool gofumpt -w .' ]\n")
+	if err := RunGofumpt(io.Discard, io.Discard, true); err != nil {
+		t.Errorf("fix: %v", err)
+	}
+
+	testutil.FakeTool(t, "go", "echo foo.go\n")
+	var out bytes.Buffer
+	if err := RunGofumpt(&out, io.Discard, false); err == nil {
+		t.Error("expected error for unformatted files")
+	}
+	testutil.AssertRowsOnce(t, out.String(), "foo.go")
 }
 
 func TestRunExternal_Success(t *testing.T) {
@@ -78,6 +99,28 @@ func TestRunDeadcode_NoSuchPackage_ErrorWrittenToErrW(t *testing.T) {
 	if errBuf.Len() == 0 {
 		t.Error("expected errW to contain deadcode error output, but it was empty")
 	}
+}
+
+func TestRunDeadcode_Findings(t *testing.T) {
+	testutil.FakeTool(t, "go", "[ \"$*\" = 'tool deadcode -test ./...' ] &&\n"+
+		"echo 'foo.go:1:1: unreachable func: f'\n")
+	var out bytes.Buffer
+	if err := RunDeadcode(&out, io.Discard, ""); err == nil {
+		t.Error("expected error for dead code")
+	}
+	testutil.AssertRowsOnce(t, out.String(), "foo.go:1:1: unreachable func: f")
+	if err := RunDeadcode(io.Discard, io.Discard, "func: f"); err != nil {
+		t.Errorf("excluded finding: %v", err)
+	}
+}
+
+func TestRunDeadcode_ToolFails(t *testing.T) {
+	testutil.FakeTool(t, "go", "echo 'no such tool' >&2\nexit 1\n")
+	var errOut bytes.Buffer
+	if err := RunDeadcode(io.Discard, &errOut, ""); err == nil {
+		t.Error("expected error")
+	}
+	testutil.AssertInOrder(t, errOut.String(), "no such tool")
 }
 
 func TestRunGolangci_PassesNewFromRev(t *testing.T) {
