@@ -76,7 +76,7 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
 	}
-	want := "FAIL       80.0%         \u2014  internal/foo (exit 1)\nboom"
+	want := "FAIL       80.0%         \u2014  internal/foo (exit 1)\n\nboom\n"
 	if res.output != want {
 		t.Errorf("got %q, want %q", res.output, want)
 	}
@@ -88,7 +88,7 @@ func TestRatchetPackage_New(t *testing.T) {
 		//nolint:exhaustruct // test uses partial initialization
 		run := runner{measure: fakeMeasure(coverage)}
 		res := run.ratchetPackage(modName+"/"+relPkg, ctx80())
-		if res.updated != 1 || !strings.Contains(res.output, "NEW") {
+		if res.updated != 1 || !strings.Contains(res.output, "NEW            \u2014") {
 			t.Errorf("%s: updated = %d: %s", relPkg, res.updated, res.output)
 		}
 		//nolint:gosec // G304: test file read
@@ -187,7 +187,7 @@ func TestRatchetPackage_Up(t *testing.T) {
 	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
 		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
 	}
-	if !strings.Contains(res.output, "UP") {
+	if !strings.Contains(res.output, "UP         70.0%     85.0%") {
 		t.Errorf("missing UP: %s", res.output)
 	}
 
@@ -221,7 +221,7 @@ func TestRatchetPackage_Up_WriteError(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
 	}
-	if !strings.Contains(res.output, "FAIL") {
+	if !strings.Contains(res.output, "FAIL       70.0%     85.0%") {
 		t.Errorf("missing FAIL: %s", res.output)
 	}
 }
@@ -269,7 +269,7 @@ func TestRatchetPackage_Ok(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
 		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
 	}
-	if !strings.Contains(res.output, "OK") {
+	if !strings.Contains(res.output, "OK         90.0%     85.0%") {
 		t.Errorf("missing OK: %s", res.output)
 	}
 }
