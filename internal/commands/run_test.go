@@ -1,8 +1,8 @@
 package commands
 
 import (
+	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -74,8 +74,7 @@ func execute(t *testing.T, args string) (string, error) {
 	t.Helper()
 	stdout := os.Stdout
 	defer func() { os.Stdout = stdout }()
-	path := filepath.Join(t.TempDir(), "stdout")
-	file, err := os.Create(path)
+	file, err := os.CreateTemp(t.TempDir(), "stdout")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,8 +83,11 @@ func execute(t *testing.T, args string) (string, error) {
 	root := NewRootCommand()
 	root.SetArgs(strings.Fields(args))
 	runErr := root.Execute()
-	_ = file.Close()
-	data, err := os.ReadFile(path)
+	defer func() { _ = file.Close() }()
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		t.Fatal(err)
+	}
+	data, err := io.ReadAll(file)
 	if err != nil {
 		t.Fatal(err)
 	}
