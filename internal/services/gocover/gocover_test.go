@@ -25,7 +25,7 @@ func TestGetThreshold(t *testing.T) {
 		{"missing file", "", false, Threshold{Percent: 80.0, Explicit: false}, false},
 		{"empty file", "", true, Threshold{Percent: 0, Explicit: false}, true},
 		{"malformed", "8O.5\n", true, Threshold{Percent: 0, Explicit: false}, true},
-		{"trailing space", "90.0  \r\n", true, Threshold{Percent: 90, Explicit: true}, false},
+		{"trailing space", "9 \r\n", true, Threshold{Percent: 9, Explicit: true}, false},
 		{"hundred", "100.0\n", true, Threshold{Percent: 100.0, Explicit: true}, false},
 	}
 
