@@ -24,10 +24,10 @@ func Load(dir string) (Config, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Config{}, fmt.Errorf("read %s: %w", path, err)
 	}
-	return Parse(path, data)
+	return parse(path, data)
 }
 
-func Parse(path string, data []byte) (Config, error) {
+func parse(path string, data []byte) (Config, error) {
 	var raw struct {
 		Coverage CoveragePolicy                `yaml:",inline"`
 		Sections map[string]map[string]*string `yaml:",inline"`
