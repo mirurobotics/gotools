@@ -110,53 +110,6 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 	}
 }
 
-func TestRatchetPackage_New(t *testing.T) {
-	dir := testutil.MakePkgDir(t, pkgRel)
-
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{measure: fakeMeasure(85.0)}
-
-	res := run.ratchetPackage(pkgName, modName, "", "")
-	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
-		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "NEW") {
-		t.Errorf("missing NEW: %s", res.output)
-	}
-
-	path := filepath.Join(dir, ".covgate")
-	//nolint:gosec // G304: test file read
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(data); got != "85.0\n" {
-		t.Errorf(".covgate = %q, want %q", got, "85.0\n")
-	}
-}
-
-func TestRatchetPackage_New_WriteError(t *testing.T) {
-	dir := testutil.MakePkgDir(t, pkgRel)
-
-	//nolint:gosec // G302: test file permissions
-	if err := os.Chmod(dir, 0o555); err != nil {
-		t.Fatal(err)
-	}
-	//nolint:gosec // G302: test file permissions
-	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
-
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{measure: fakeMeasure(85.0)}
-
-	res := run.ratchetPackage(pkgName, modName, "", "")
-	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
-		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "FAIL") {
-		t.Errorf("missing FAIL: %s", res.output)
-	}
-}
-
 func TestRatchetPackage_FromZero(t *testing.T) {
 	dir := testutil.MakePkgDir(t, pkgRel)
 	testutil.WriteCovgateFile(t, dir, "0\n")

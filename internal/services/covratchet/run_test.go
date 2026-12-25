@@ -11,14 +11,14 @@ import (
 )
 
 func TestRun_Success(t *testing.T) {
-	testutil.MakePkgDir(t, "pkg/a")
+	testutil.WriteCovgateFile(t, testutil.MakePkgDir(t, "pkg/a"), "80.0\n")
 
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	job := runner{
 		goModule: func() (string, error) { return modName, nil },
 		goListPackages: func(string) ([]string, error) {
-			return []string{modName + "/pkg/a"}, nil
+			return []string{modName + "/pkg/a", modName + "/pkg/ungated"}, nil
 		},
 		measure: fakeMeasure(90.0),
 	}
@@ -38,7 +38,7 @@ func TestRun_Success(t *testing.T) {
 }
 
 func TestRun_WithFailures(t *testing.T) {
-	testutil.MakePkgDir(t, "pkg/a")
+	testutil.WriteCovgateFile(t, testutil.MakePkgDir(t, "pkg/a"), "80.0\n")
 
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
@@ -114,6 +114,7 @@ func TestRun_PublicWrapper_HappyPath(t *testing.T) {
 		"package mypkg\n\nimport \"testing\"\n\n"+
 			"func TestAdd(t *testing.T) {\n"+
 			"\tif Add(1, 2) != 3 { t.Fatal(\"Add broken\") }\n}\n")
+	testutil.WriteCovgateFile(t, "mypkg", "80.0\n")
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
 	err := Run(Opts{Packages: "testmod/...", Out: &buf})

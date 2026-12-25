@@ -10,6 +10,8 @@ import (
 
 func TestRun_EmitsProgress(t *testing.T) {
 	testutil.MakePkgDirs(t, "pkg/a", "pkg/b")
+	testutil.WriteCovgateFile(t, "pkg/a", "80.0\n")
+	testutil.WriteCovgateFile(t, "pkg/b", "80.0\n")
 	out := runPkgs(t, "pkg/a", "pkg/b")
 	for _, marker := range []string{"[1/2]", "[2/2]"} {
 		if !testutil.HasLineWith(out, marker, "pkg/") {
