@@ -2,7 +2,10 @@ package commands
 
 import (
 	"bytes"
+	"os"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
 func TestNewCheckCommand_Metadata(t *testing.T) {
@@ -49,4 +52,21 @@ func TestNewCheckCommand_FlagDefaults(t *testing.T) {
 		map[string]string{"path": ".", "exclude": "", "rule": ""})
 	assertBoolDefaults(t, flags, map[string]bool{"fix": false})
 	assertIntDefaults(t, flags, linterIntDefaults())
+}
+
+func TestNewCheckCommand_FailsOnViolations(t *testing.T) {
+	testutil.MakePkgDirs(t, "foo")
+	source := []byte("package foo\n\nfunc f() {\n\tg(\n\t\t1,\n\t)\n}\n")
+	if err := os.WriteFile("foo/foo.go", source, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := execute(t, "check --path foo --rule collapse"); err == nil {
+		t.Error("expected error for a violation")
+	}
+	if _, err := execute(t, "check --path foo --rule collapse --fix"); err != nil {
+		t.Errorf("fixed violation: %v", err)
+	}
+	if _, err := execute(t, "check --path foo --rule nonexistent"); err == nil {
+		t.Error("expected error for an unknown rule")
+	}
 }
