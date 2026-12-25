@@ -1,4 +1,4 @@
-min_coverage: 90
+min_coverage: 93
 lint:
   paths: internal
   exclude: nofmt,bgctx,tempdir,errmsgassert,stdjson
