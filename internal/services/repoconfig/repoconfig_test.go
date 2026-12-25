@@ -9,7 +9,7 @@ import (
 
 func TestLoad(t *testing.T) {
 	noSections := map[string]map[string]string{}
-	policy80 := CoveragePolicy{Min: 80, Exempt: nil, BelowMin: map[string]float64{}}
+	policy80 := CoveragePolicy{Min: 80, Exempt: nil, BelowMin: nil}
 	//nolint:exhaustruct // test uses partial initialization
 	tests := []struct {
 		name    string
@@ -36,11 +36,11 @@ func TestLoad(t *testing.T) {
 		{
 			name: "coverage policy",
 			setup: writeConfig("min_coverage: 100\ncoverage_exempt: {pkg/a: mocks}\n" +
-				"coverage_below_min: {pkg/b: 99.9}\n"),
+				"coverage_below_min: [pkg/b]\n"),
 			want: Config{Sections: noSections, Coverage: CoveragePolicy{
 				Min:      100,
 				Exempt:   map[string]string{"pkg/a": "mocks"},
-				BelowMin: map[string]float64{"pkg/b": 99.9},
+				BelowMin: []string{"pkg/b"},
 			}},
 		},
 		{name: "null value", setup: writeConfig("lint:\n  paths:\n"), wantErr: true},
@@ -95,10 +95,8 @@ func TestLoad_InvalidCoveragePolicy(t *testing.T) {
 		"min_coverage: 79.9",
 		"min_coverage: 100.1",
 		"coverage_exempt: {pkg/a: ' '}",
-		"coverage_exempt: {pkg/a: mocks}\ncoverage_below_min: {pkg/a: 70}",
-		"coverage_below_min: {pkg/a: 80}",
-		"coverage_below_min: {pkg/a: -1}",
-		"coverage_below_min: {pkg/a: }",
+		"coverage_exempt: {pkg/a: mocks}\ncoverage_below_min: [pkg/a]",
+		"coverage_below_min: {pkg/a: 70}",
 	} {
 		dir := t.TempDir()
 		writeConfig(config)(t, dir)

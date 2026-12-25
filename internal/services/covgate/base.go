@@ -3,9 +3,7 @@ package covgate
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"path"
-	"slices"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
 	"github.com/mirurobotics/gotools/internal/services/repoconfig"
@@ -24,15 +22,19 @@ func compareWithBase(policy repoconfig.CoveragePolicy, baseRef string) error {
 		return err
 	}
 	var lowered []error
-	for _, pkg := range slices.Sorted(maps.Keys(policy.BelowMin)) {
+	for _, pkg := range policy.BelowMin {
 		required, err := findBaseRequirement(pkg, base.Coverage, baseRef)
 		if err != nil {
 			return err
 		}
-		if score := policy.BelowMin[pkg]; score < required {
+		current, err := gocover.LookupThreshold(pkg)
+		if err != nil {
+			return err
+		}
+		if current < required {
 			lowered = append(lowered, fmt.Errorf(
-				"%s: coverage_below_min: %s: %.1f is below the %.1f required at %s",
-				repoconfig.FileName, pkg, score, required, baseRef,
+				"%s/.covgate: %.1f is below the %.1f required at %s",
+				pkg, current, required, baseRef,
 			))
 		}
 	}
@@ -44,9 +46,6 @@ func findBaseRequirement(
 ) (float64, error) {
 	if _, ok := base.Exempt[pkg]; ok {
 		return 0, nil
-	}
-	if score, ok := base.BelowMin[pkg]; ok {
-		return score, nil
 	}
 	covgateFile := path.Join(pkg, ".covgate")
 	data, err := readAtRef(baseRef, covgateFile)

@@ -2,35 +2,16 @@ package repoconfig
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
 const lowestMinCoverage = 80.0
 
-type rawCoverage struct {
-	Min      float64             `yaml:"min_coverage"`
-	Exempt   map[string]string   `yaml:"coverage_exempt"`
-	BelowMin map[string]*float64 `yaml:"coverage_below_min"`
-}
-
-func (r rawCoverage) toPolicy() (CoveragePolicy, error) {
-	belowMin := make(map[string]float64, len(r.BelowMin))
-	for pkg, score := range r.BelowMin {
-		if score == nil {
-			return CoveragePolicy{}, fmt.Errorf(
-				"coverage_below_min: %s: missing score", pkg,
-			)
-		}
-		belowMin[pkg] = *score
-	}
-	policy := CoveragePolicy{Min: r.Min, Exempt: r.Exempt, BelowMin: belowMin}
-	return policy, policy.validate()
-}
-
 type CoveragePolicy struct {
-	Min      float64
-	Exempt   map[string]string
-	BelowMin map[string]float64
+	Min      float64           `yaml:"min_coverage"`
+	Exempt   map[string]string `yaml:"coverage_exempt"`
+	BelowMin []string          `yaml:"coverage_below_min"`
 }
 
 func (p CoveragePolicy) validate() error {
@@ -44,18 +25,9 @@ func (p CoveragePolicy) validate() error {
 		if strings.TrimSpace(reason) == "" {
 			return fmt.Errorf("coverage_exempt: %s: missing reason", pkg)
 		}
-		if _, ok := p.BelowMin[pkg]; ok {
+		if slices.Contains(p.BelowMin, pkg) {
 			return fmt.Errorf(
 				"%s is in both coverage_exempt and coverage_below_min", pkg,
-			)
-		}
-	}
-	for pkg, score := range p.BelowMin {
-		isBelowMin := score >= 0 && score < p.Min
-		if !isBelowMin {
-			return fmt.Errorf(
-				"coverage_below_min: %s: %v is not between 0 and min_coverage %v",
-				pkg, score, p.Min,
 			)
 		}
 	}

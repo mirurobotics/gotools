@@ -1,6 +1,7 @@
 package covgate
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -12,7 +13,7 @@ import (
 
 const baseConfig = "min_coverage: 90\n" +
 	"coverage_exempt:\n  exempt: generated\n" +
-	"coverage_below_min:\n  listed: 50.0\n"
+	"coverage_below_min: [listed]\n"
 
 func TestCompareWithBase(t *testing.T) {
 	commitBase(t, baseConfig)
@@ -26,8 +27,8 @@ func TestCompareWithBase(t *testing.T) {
 		{"kept score", "listed", 50, ""},
 		{"raised score", "listed", 60, ""},
 		{"lowered score", "listed", 49.9, "49.9 is below the 50.0 required"},
-		{"score moved from .covgate", "gated", 40, ""},
-		{"score below .covgate", "gated", 39.9, "below the 40.0 required"},
+		{"newly listed at its .covgate", "gated", 40, ""},
+		{"newly listed below its .covgate", "gated", 39.9, "below the 40.0 required"},
 		{".covgate above the minimum", "strict", 90, ""},
 		{"new package at the old minimum", "added", 90, ""},
 		{"new package below the minimum", "added", 89.9, "below the 90.0 required"},
@@ -36,7 +37,7 @@ func TestCompareWithBase(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			policy := listBelowMin(tc.pkg, tc.score)
+			policy := listBelowMin(t, tc.pkg, tc.score)
 			assertErrContains(t, compareWithBase(policy, "HEAD"), tc.wantErr)
 		})
 	}
@@ -45,8 +46,8 @@ func TestCompareWithBase(t *testing.T) {
 func TestCompareWithBase_NoConfigAtBase(t *testing.T) {
 	commitBase(t, "")
 
-	assertErrContains(t, compareWithBase(listBelowMin("added", 80), "HEAD"), "")
-	err := compareWithBase(listBelowMin("added", 79.9), "HEAD")
+	assertErrContains(t, compareWithBase(listBelowMin(t, "added", 80), "HEAD"), "")
+	err := compareWithBase(listBelowMin(t, "added", 79.9), "HEAD")
 	assertErrContains(t, err, "below the 80.0 required")
 }
 
@@ -54,14 +55,14 @@ func TestCompareWithBase_InModuleSubdirectory(t *testing.T) {
 	commitBase(t, baseConfig)
 	t.Chdir("module")
 
-	err := compareWithBase(listBelowMin("listed", 30), "HEAD")
+	err := compareWithBase(listBelowMin(t, "listed", 30), "HEAD")
 	assertErrContains(t, err, "")
 }
 
 func TestCompareWithBase_Errors(t *testing.T) {
 	commitBase(t, "min_coverage: 10\n")
 
-	policy := listBelowMin("listed", 50)
+	policy := listBelowMin(t, "listed", 50)
 	assertErrContains(t, compareWithBase(policy, "HEAD"), "min_coverage: 10")
 	assertErrContains(t, compareWithBase(policy, "missing"), "git ls-tree missing")
 }
@@ -72,19 +73,20 @@ func TestRun_ComparesWithBase(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	job := runner{}
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Policy: listBelowMin("listed", 10), BaseRef: "HEAD"})
+	err := job.run(Opts{Policy: listBelowMin(t, "listed", 10), BaseRef: "HEAD"})
 	assertErrContains(t, err, "below the 50.0 required")
 }
 
 func commitBase(t *testing.T, config string) {
 	t.Helper()
-	testutil.MakePkgDirs(t, "listed", "gated", "strict", "malformed", "module")
+	testutil.MakePkgDirs(t,
+		"listed", "gated", "strict", "malformed", "added", "exempt", "module/listed")
+	testutil.WriteCovgateFile(t, "listed", "50.0\n")
+	testutil.WriteCovgateFile(t, "module/listed", "30.0\n")
 	testutil.WriteCovgateFile(t, "gated", "40.0\n")
 	testutil.WriteCovgateFile(t, "strict", "100.0\n")
 	testutil.WriteCovgateFile(t, "malformed", "8O.5\n")
-	files := map[string]string{
-		"module/gotools.yaml": "coverage_below_min:\n  listed: 30.0\n",
-	}
+	files := map[string]string{"module/gotools.yaml": "coverage_below_min: [listed]\n"}
 	if config != "" {
 		files[repoconfig.FileName] = config
 	}
@@ -111,9 +113,11 @@ func runGit(t *testing.T, args ...string) {
 	}
 }
 
-func listBelowMin(pkg string, score float64) repoconfig.CoveragePolicy {
+func listBelowMin(t *testing.T, pkg string, score float64) repoconfig.CoveragePolicy {
+	t.Helper()
+	testutil.WriteCovgateFile(t, pkg, fmt.Sprintf("%.1f\n", score))
 	//nolint:exhaustruct // test uses partial initialization
-	return repoconfig.CoveragePolicy{Min: 95, BelowMin: map[string]float64{pkg: score}}
+	return repoconfig.CoveragePolicy{Min: 95, BelowMin: []string{pkg}}
 }
 
 func assertErrContains(t *testing.T, err error, want string) {

@@ -3,8 +3,10 @@ package gocover
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,6 +67,23 @@ func NonEmptyLines(text string) []string {
 		}
 	}
 	return lines
+}
+
+type Threshold struct {
+	Percent  float64
+	Explicit bool
+}
+
+// GetThreshold reads the .covgate threshold, or the default when the file is missing.
+func GetThreshold(pkgDir string, defaultThreshold float64) (Threshold, error) {
+	percent, err := LookupThreshold(pkgDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Threshold{Percent: defaultThreshold, Explicit: false}, nil
+	}
+	if err != nil {
+		return Threshold{}, err
+	}
+	return Threshold{Percent: percent, Explicit: true}, nil
 }
 
 // LookupThreshold reads the coverage threshold from a .covgate file.
