@@ -67,7 +67,8 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{
 		measure: func(string, []string) (gocover.Measurement, error) {
-			return gocover.Measurement{}, fmt.Errorf("tests failed")
+			//nolint:exhaustruct // test uses partial initialization
+			return gocover.Measurement{Output: []byte("boom")}, errors.New("exit 1")
 		},
 	}
 
@@ -75,8 +76,9 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
 	}
-	if !testutil.HasLineWith(res.output, "FAIL", "tests failed") {
-		t.Errorf("missing FAIL and the error: %s", res.output)
+	want := "FAIL       80.0%         \u2014  internal/foo (exit 1)\nboom"
+	if res.output != want {
+		t.Errorf("got %q, want %q", res.output, want)
 	}
 }
 
@@ -102,8 +104,8 @@ func TestRatchetPackage_New(t *testing.T) {
 
 func TestRatchetPackage_New_Skip(t *testing.T) {
 	for want, measured := range map[string]gocover.Measurement{
-		"below min_coverage": {Coverage: 79.9, HasStatements: true, Output: nil},
-		"no statements":      {Coverage: 0, HasStatements: false, Output: nil},
+		"SKIP           \u2014     79.9%  internal/foo (below min_coverage 80.0)\n": {Coverage: 79.9, HasStatements: true, Output: nil},
+		"SKIP           \u2014         \u2014  internal/foo (no statements)\n":      {Coverage: 0, HasStatements: false, Output: nil},
 	} {
 		path := filepath.Join(testutil.MakePkgDir(t, pkgRel), ".covgate")
 		//nolint:exhaustruct // test uses partial initialization
@@ -114,8 +116,8 @@ func TestRatchetPackage_New_Skip(t *testing.T) {
 		if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
 			t.Errorf("%s: got %+v, want only unchanged", want, res)
 		}
-		if !testutil.HasLineWith(res.output, "SKIP", want) {
-			t.Errorf("missing SKIP and %q: %s", want, res.output)
+		if res.output != want {
+			t.Errorf("got %q, want %q", res.output, want)
 		}
 		if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%s: stat .covgate = %v, want no file", want, err)
