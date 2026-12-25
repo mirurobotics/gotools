@@ -107,7 +107,7 @@ func FakeTool(t *testing.T, name, body string) {
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
-// RecordingTB counts reported failures instead of failing the test.
+// RecordingTB counts Errorf and Fatalf calls instead of failing; Fatalf returns.
 type RecordingTB struct {
 	testing.TB
 	Failures int

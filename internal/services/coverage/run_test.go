@@ -47,7 +47,7 @@ func TestRun(t *testing.T) {
 }
 
 func TestRun_CommandFails(t *testing.T) {
-	for _, failing := range []string{"test *", "*-func=*", "*-html=*"} {
+	for _, failing := range []string{`test\ *`, "*-func=*", "*-html=*"} {
 		t.Run(failing, func(t *testing.T) {
 			testutil.MakePkgDirs(t)
 			testutil.FakeTool(t, "go", "case \"$*\" in "+failing+") exit 1 ;; esac\n")
