@@ -2,6 +2,7 @@ package gocover
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/testutil"
@@ -92,6 +93,10 @@ func TestMeasure_CoveredGeneratedFile(t *testing.T) {
 
 func TestCountStatements_Error(t *testing.T) {
 	makeGoProject(t)
+	measured, err := Measure("testmod/missing", []string{"testmod/mypkg"})
+	if err == nil || !strings.Contains(string(measured.Output), err.Error()) {
+		t.Errorf("error %v is not in the output: %s", err, measured.Output)
+	}
 	for _, pkg := range []string{"testmod/mypkg", "testmod/missing"} {
 		if _, err := countStatements("missing.out", pkg); err == nil {
 			t.Errorf("%s: expected an error", pkg)
