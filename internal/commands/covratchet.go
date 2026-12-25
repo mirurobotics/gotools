@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/covratchet"
 	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 
@@ -23,13 +21,13 @@ func NewCovratchetCommand() *cobra.Command {
 			"the current threshold. Packages at or above " +
 			"min_coverage without a .covgate get one; " +
 			"packages in coverage_exempt are skipped.",
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := repoconfig.Load(".")
 			if err != nil {
 				return err
 			}
 			opts.Policy = cfg.Coverage
-			opts.Out = os.Stdout
+			opts.Out = cmd.OutOrStdout()
 			return covratchet.Run(opts)
 		},
 	}

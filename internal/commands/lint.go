@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"os"
-
 	"github.com/mirurobotics/gotools/internal/services/lint"
 
 	"github.com/spf13/cobra"
@@ -24,9 +22,9 @@ func NewLintCommand() *cobra.Command {
 			"By default, runs in fix mode. " +
 			"Use --fix=false for CI (check-only) mode. " +
 			"--no-tidy skips go mod tidy.",
-		RunE: func(_ *cobra.Command, _ []string) error {
-			opts.Out = os.Stdout
-			opts.Err = os.Stderr
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			opts.Out = cmd.OutOrStdout()
+			opts.Err = cmd.ErrOrStderr()
 			return lint.RunLint(opts)
 		},
 	}

@@ -1,9 +1,33 @@
 package gotest
 
 import (
+	"bytes"
+	"io"
 	"reflect"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/testutil"
 )
+
+func TestRun(t *testing.T) {
+	testutil.FakeTool(t, "go", "echo \"$*\"\n")
+	var out bytes.Buffer
+	err := Run(Opts{ExtraArgs: []string{"--", "-v"}, Out: &out, Err: io.Discard})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "test ./... -v\n" {
+		t.Errorf("ran %q, want %q", got, "test ./... -v\n")
+	}
+}
+
+func TestRun_TestsFail(t *testing.T) {
+	testutil.FakeTool(t, "go", "exit 1\n")
+	//nolint:exhaustruct // nil writers fall back to the standard streams
+	if err := Run(Opts{}); err == nil {
+		t.Error("expected error")
+	}
+}
 
 func TestBuildArgs(t *testing.T) {
 	tests := []struct {

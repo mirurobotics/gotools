@@ -88,6 +88,11 @@ func findRequirement(
 		return requirement{}, err
 	}
 	isBelowMin := slices.Contains(policy.BelowMin, relPkg)
+	if isBelowMin && !threshold.Explicit {
+		return requirement{}, fmt.Errorf(
+			"is in coverage_below_min; add a .covgate with its score",
+		)
+	}
 	if threshold.Percent < policy.Min && !isBelowMin {
 		return requirement{}, fmt.Errorf(
 			".covgate %.1f is below min_coverage %.1f; raise it",

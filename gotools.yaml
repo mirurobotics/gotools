@@ -1,12 +1,4 @@
 min_coverage: 90
-coverage_below_min:
-  - internal/commands
-  - internal/services/coverage
-  - internal/services/deps
-  - internal/services/gotest
-  - internal/services/lint
-  - internal/services/lint/linter/linttest
-  - internal/testutil
 lint:
   paths: internal
   exclude: nofmt,bgctx,tempdir,errmsgassert,stdjson

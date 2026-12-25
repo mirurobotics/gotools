@@ -56,7 +56,7 @@ func FindGoFiles(root string) ([]string, error) {
 			return err
 		}
 		if info.IsDir() {
-			if skipDir(info.Name()) {
+			if path != root && skipDir(info.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
