@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 )
 
 // Opts holds the options for the covgate service.
@@ -17,7 +18,7 @@ type Opts struct {
 	Packages           string
 	SrcPrefix          string
 	TestDir            string
-	DefaultThreshold   float64
+	Policy             repoconfig.CoveragePolicy
 	TightnessEnabled   bool
 	TightnessTolerance float64
 	Out                io.Writer
@@ -64,9 +65,12 @@ func (r *runner) run(opts Opts) error {
 	_, _ = fmt.Fprintf(
 		out, "Checking per-package coverage "+
 			"(default minimum: %.1f%%)...\n\n",
-		opts.DefaultThreshold,
+		opts.Policy.Min,
 	)
 
+	if err := validateListedPackages(opts.Policy); err != nil {
+		return err
+	}
 	found, err := r.discover(opts)
 	if err != nil {
 		return err
@@ -78,7 +82,7 @@ func (r *runner) run(opts Opts) error {
 		module:             found.module,
 		srcPrefix:          opts.SrcPrefix,
 		testDir:            opts.TestDir,
-		threshold:          opts.DefaultThreshold,
+		policy:             opts.Policy,
 		tightnessEnabled:   opts.TightnessEnabled,
 		tightnessTolerance: opts.TightnessTolerance,
 	}

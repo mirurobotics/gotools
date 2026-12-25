@@ -12,29 +12,42 @@ import (
 
 const FileName = "gotools.yaml"
 
-type Config map[string]map[string]string
+type Config struct {
+	Sections map[string]map[string]string
+	Coverage CoveragePolicy
+}
 
 func Load(dir string) (Config, error) {
 	path := filepath.Join(dir, FileName)
 	//nolint:gosec // G304: trusted file path
 	data, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return Config{}, nil
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return Config{}, fmt.Errorf("read %s: %w", path, err)
 	}
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", path, err)
+	return parse(path, data)
+}
+
+func parse(path string, data []byte) (Config, error) {
+	var raw struct {
+		Coverage CoveragePolicy                `yaml:",inline"`
+		Sections map[string]map[string]*string `yaml:",inline"`
 	}
-	var raw map[string]map[string]*string
+	raw.Coverage.Min = lowestMinCoverage
 	if err := yaml.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", path, err)
+		return Config{}, fmt.Errorf("parse %s: %w", path, err)
 	}
-	cfg := make(Config, len(raw))
-	for section, values := range raw {
-		if cfg[section], err = toSection(path, section, values); err != nil {
-			return nil, err
+	if err := raw.Coverage.validate(); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	sections := make(map[string]map[string]string, len(raw.Sections))
+	for name, values := range raw.Sections {
+		section, err := toSection(path, name, values)
+		if err != nil {
+			return Config{}, err
 		}
+		sections[name] = section
 	}
-	return cfg, nil
+	return Config{Sections: sections, Coverage: raw.Coverage}, nil
 }
 
 func toSection(

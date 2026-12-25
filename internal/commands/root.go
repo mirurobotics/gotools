@@ -19,7 +19,9 @@ func NewRootCommand() *cobra.Command {
 			"Flag defaults are read from " + repoconfig.FileName +
 			" in the working directory: one section per command path " +
 			"(such as \"deps update\"), keyed by flag name. " +
-			"Flags passed on the command line win; --help shows built-in defaults.",
+			"Flags passed on the command line win; --help shows built-in defaults." +
+			"\n\nThe top-level keys min_coverage, coverage_exempt and " +
+			"coverage_below_min set the coverage policy for covgate.",
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		PersistentPreRunE: applyRepoConfig,
@@ -45,12 +47,12 @@ func applyRepoConfig(cmd *cobra.Command, _ []string) error {
 	if err != nil {
 		return err
 	}
-	for path, values := range cfg {
+	for path, values := range cfg.Sections {
 		if err := validateSection(cmd.Root(), path, values); err != nil {
 			return err
 		}
 	}
-	return applyFlagValues(cmd, cfg[commandPath(cmd)])
+	return applyFlagValues(cmd, cfg.Sections[commandPath(cmd)])
 }
 
 func isCobraBuiltin(cmd *cobra.Command) bool {

@@ -3,10 +3,12 @@ package covgate
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -18,13 +20,13 @@ const (
 
 func TestCheckPackage_Pass(t *testing.T) {
 	dir := testutil.MakePkgDir(t, pkgRel)
-	testutil.WriteCovgateFile(t, dir, "75.0\n")
+	testutil.WriteCovgateFile(t, dir, "85.0\n")
 
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{measure: fakeMeasure(85.0)}
 
 	//nolint:exhaustruct // test uses partial initialization
-	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, threshold: 80.0})
+	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, policy: min80()})
 	if !res.passed {
 		t.Error("expected pass")
 	}
@@ -41,7 +43,7 @@ func TestCheckPackage_Fail_BelowThreshold(t *testing.T) {
 	run := runner{measure: fakeMeasure(85.0)}
 
 	//nolint:exhaustruct // test uses partial initialization
-	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, threshold: 80.0})
+	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, policy: min80()})
 	if res.passed {
 		t.Error("expected fail")
 	}
@@ -63,7 +65,7 @@ func TestCheckPackage_Fail_TestError(t *testing.T) {
 	}
 
 	//nolint:exhaustruct // test uses partial initialization
-	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, threshold: 80.0})
+	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, policy: min80()})
 	if res.passed {
 		t.Error("expected fail")
 	}
@@ -91,7 +93,7 @@ func TestCheckPackage_Fail_MalformedCovgate(t *testing.T) {
 	}
 
 	//nolint:exhaustruct // test uses partial initialization
-	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, threshold: 80.0})
+	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, policy: min80()})
 	if res.passed {
 		t.Error("expected fail")
 	}
@@ -107,12 +109,66 @@ func TestCheckPackage_DefaultThreshold(t *testing.T) {
 	run := runner{measure: fakeMeasure(85.0)}
 
 	//nolint:exhaustruct // test uses partial initialization
-	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, threshold: 80.0})
+	res := run.checkPackage(pkgName, checkPackageCtx{module: modName, policy: min80()})
 	if !res.passed {
 		t.Error("expected pass with default threshold")
 	}
 	if !strings.Contains(res.output, "80.0%") {
 		t.Errorf("missing default threshold 80.0%%: %s", res.output)
+	}
+}
+
+func TestCheckPackage_Exempt(t *testing.T) {
+	testutil.MakePkgDirs(t, pkgRel, "tests/foo")
+	policy := min80()
+	policy.Exempt = map[string]string{pkgRel: "generated"}
+	//nolint:exhaustruct // test uses partial initialization
+	ctx := checkPackageCtx{
+		module: modName, srcPrefix: "internal", testDir: "tests", policy: policy,
+	}
+	for _, testErr := range []error{nil, fmt.Errorf("exit 1")} {
+		var ran []string
+		//nolint:exhaustruct // test uses partial initialization
+		run := runner{runTests: func(paths []string) ([]byte, error) {
+			ran = paths
+			return nil, testErr
+		}}
+		if res := run.checkPackage(pkgName, ctx); res.passed != (testErr == nil) {
+			t.Errorf("test error %v: passed = %v", testErr, res.passed)
+		}
+		if want := []string{pkgName, "./tests/foo"}; !slices.Equal(ran, want) {
+			t.Errorf("ran %v, want %v", ran, want)
+		}
+	}
+}
+
+func TestCheckPackage_Policy(t *testing.T) {
+	testutil.MakePkgDirs(t, "gated", "listed", "bare")
+	testutil.WriteCovgateFile(t, "gated", "70.0\n")
+	testutil.WriteCovgateFile(t, "listed", "60.0\n")
+	policy := min80()
+	policy.BelowMin = []string{"listed", "bare"}
+	//nolint:exhaustruct // test uses partial initialization
+	ctx := checkPackageCtx{module: modName, policy: policy, tightnessEnabled: true}
+	tests := []struct {
+		name, relPkg string
+		coverage     float64
+		want         string
+	}{
+		{"listed at its score", "listed", 60, "PASS"},
+		{"listed below its score", "listed", 59.9, "FAIL"},
+		{"listed above its score", "listed", 70, "update .covgate"},
+		{"listed at min", "listed", 80, "remove it from coverage_below_min"},
+		{"covgate file under min", "gated", 90, "is below min_coverage"},
+		{"listed without a covgate file", "bare", 60, "add a .covgate"},
+	}
+	for _, tc := range tests {
+		//nolint:exhaustruct // test uses partial initialization
+		run := runner{measure: fakeMeasure(tc.coverage)}
+		res := run.checkPackage(modName+"/"+tc.relPkg, ctx)
+		if res.passed != (tc.want == "PASS") || !strings.Contains(res.output, tc.want) {
+			t.Errorf("%s: want %q in: %s", tc.name, tc.want, res.output)
+		}
 	}
 }
 
@@ -130,7 +186,7 @@ func TestRun_AllPass(t *testing.T) {
 	}
 
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf, DefaultThreshold: 80.0})
+	err := job.run(Opts{Out: &buf, Policy: min80()})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -154,7 +210,7 @@ func TestRun_WithFailure(t *testing.T) {
 	}
 
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf, DefaultThreshold: 80.0})
+	err := job.run(Opts{Out: &buf, Policy: min80()})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -198,17 +254,17 @@ func TestRun_PublicWrapper_HappyPath(t *testing.T) {
 			"\tif Add(1, 2) != 3 { t.Fatal(\"Add broken\") }\n}\n")
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
-	err := Run(Opts{
-		Packages:         "testmod/...",
-		DefaultThreshold: 80.0,
-		Out:              &buf,
-	})
+	err := Run(Opts{Packages: "testmod/...", Policy: min80(), Out: &buf})
 	if err != nil {
 		t.Fatalf("Run: %v\n%s", err, buf.String())
 	}
 	if !strings.Contains(buf.String(), "All packages meet") {
 		t.Errorf("missing success msg: %s", buf.String())
 	}
+}
+
+func min80() repoconfig.CoveragePolicy {
+	return repoconfig.CoveragePolicy{Min: 80, Exempt: nil, BelowMin: nil}
 }
 
 func TestRun_GoModuleError(t *testing.T) {

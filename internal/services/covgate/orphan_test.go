@@ -29,7 +29,7 @@ func TestRun_OrphanTests_RunsUnclaimedPackage(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
 		Out:              &buf,
-		DefaultThreshold: 80.0,
+		TightnessEnabled: true,
 		SrcPrefix:        "internal",
 		TestDir:          "./tests",
 	})
@@ -60,7 +60,7 @@ func TestRun_OrphanTests_FailureFailsGate(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
 		Out:              &buf,
-		DefaultThreshold: 80.0,
+		TightnessEnabled: true,
 		SrcPrefix:        "internal",
 		TestDir:          "./tests",
 	})
@@ -94,7 +94,7 @@ func TestRun_OrphanTests_NoTestDirSkipsLookup(t *testing.T) {
 
 	var buf bytes.Buffer
 	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Out: &buf, DefaultThreshold: 80.0, SrcPrefix: "internal"})
+	err := job.run(Opts{Out: &buf, Policy: min80(), SrcPrefix: "internal"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -114,7 +114,7 @@ func TestRun_OrphanTests_ClaimedPackageNotDuplicated(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
 		Out:              &buf,
-		DefaultThreshold: 80.0,
+		TightnessEnabled: true,
 		SrcPrefix:        "internal",
 		TestDir:          "./tests",
 	})
@@ -144,7 +144,7 @@ func TestRun_OrphanTests_ListedOrphanRunsOnceTestOnly(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
 		Out:              &buf,
-		DefaultThreshold: 80.0,
+		TightnessEnabled: true,
 		SrcPrefix:        "internal",
 		TestDir:          "./tests",
 	})
@@ -216,7 +216,7 @@ func TestRun_OrphanTests_ListError(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	err := job.run(Opts{
 		Out:              &buf,
-		DefaultThreshold: 80.0,
+		TightnessEnabled: true,
 		SrcPrefix:        "internal",
 		TestDir:          "./tests",
 	})

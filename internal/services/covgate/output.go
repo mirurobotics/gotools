@@ -34,7 +34,7 @@ func (r *runner) printResults(
 		_, _ = fmt.Fprintln(
 			out, "ERROR: One or more packages failed "+
 				"tests, are below their minimum coverage, "+
-				"or have loose .covgate thresholds",
+				"or have loose coverage thresholds",
 		)
 		return fmt.Errorf("coverage gate failed")
 	}

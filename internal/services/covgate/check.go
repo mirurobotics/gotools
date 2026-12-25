@@ -2,10 +2,12 @@ package covgate
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 )
 
 type checkResult struct {
@@ -18,24 +20,21 @@ type checkPackageCtx struct {
 	module             string
 	srcPrefix          string
 	testDir            string
-	threshold          float64
+	policy             repoconfig.CoveragePolicy
 	tightnessEnabled   bool
 	tightnessTolerance float64
 }
 
 func (r *runner) checkPackage(pkg string, ctx checkPackageCtx) checkResult {
 	relPkg := gocover.RelPkg(pkg, ctx.module)
-	required, err := gocover.GetThreshold("./"+relPkg, ctx.threshold)
+	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
+	if _, ok := ctx.policy.Exempt[relPkg]; ok {
+		return r.checkTests(relPkg, testPaths)
+	}
+	required, err := findRequirement(relPkg, ctx.policy)
 	if err != nil {
 		return thresholdFailedResult(relPkg, err)
 	}
-	return r.checkCoverage(pkg, relPkg, required, ctx)
-}
-
-func (r *runner) checkCoverage(
-	pkg, relPkg string, required gocover.Threshold, ctx checkPackageCtx,
-) checkResult {
-	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
 
 	start := time.Now()
 	measured, testErr := r.measure(pkg, testPaths)
@@ -44,34 +43,23 @@ func (r *runner) checkCoverage(
 	if testErr != nil {
 		return testsFailedResult(relPkg, measured.Output, elapsed)
 	}
-	coverage := measured.Coverage
-
-	row := func(status, suffix string) string {
-		return fmt.Sprintf(
-			"%-7s  %7.1f%%  %7.1f%%  %8s  %s%s\n",
-			status, coverage, required.Percent, fmtDuration(elapsed), relPkg, suffix,
-		)
-	}
-	if coverage < required.Percent {
-		return checkResult{row("FAIL", ""), false, elapsed}
-	}
-	if ctx.tightnessEnabled && required.Explicit && coverage > 0 {
-		if gap := coverage - required.Percent; gap > ctx.tightnessTolerance {
-			suffix := fmt.Sprintf(
-				" (required lags actual by %.1fpp; update .covgate to >= %.1f)",
-				gap, coverage-ctx.tightnessTolerance,
-			)
-			return checkResult{row("LOOSE", suffix), false, elapsed}
-		}
-	}
-	return checkResult{row("PASS", ""), true, elapsed}
+	judged := judgeCoverage(measured.Coverage, required, ctx)
+	row := fmt.Sprintf(
+		"%-7s  %7.1f%%  %7.1f%%  %8s  %s%s\n",
+		judged.status, measured.Coverage, required.percent,
+		fmtDuration(elapsed), relPkg, judged.suffix,
+	)
+	return checkResult{row, judged.status == "PASS", elapsed}
 }
 
 func (r *runner) checkTestOnly(pkg string, ctx checkPackageCtx) checkResult {
 	relPkg := gocover.RelPkg(pkg, ctx.module)
+	return r.checkTests(relPkg, []string{"./" + relPkg})
+}
 
+func (r *runner) checkTests(relPkg string, testPaths []string) checkResult {
 	start := time.Now()
-	output, testErr := r.runTests([]string{"./" + relPkg})
+	output, testErr := r.runTests(testPaths)
 	elapsed := time.Since(start)
 
 	if testErr != nil {
@@ -84,6 +72,34 @@ func (r *runner) checkTestOnly(pkg string, ctx checkPackageCtx) checkResult {
 		"PASS", "---", "---", fmtDuration(elapsed), relPkg,
 	)
 	return checkResult{b.String(), true, elapsed}
+}
+
+type requirement struct {
+	percent    float64
+	isExplicit bool
+	isBelowMin bool
+}
+
+func findRequirement(
+	relPkg string, policy repoconfig.CoveragePolicy,
+) (requirement, error) {
+	threshold, err := gocover.GetThreshold("./"+relPkg, policy.Min)
+	if err != nil {
+		return requirement{}, err
+	}
+	isBelowMin := slices.Contains(policy.BelowMin, relPkg)
+	if isBelowMin && !threshold.Explicit {
+		return requirement{}, fmt.Errorf(
+			"is in coverage_below_min; add a .covgate with its score",
+		)
+	}
+	if threshold.Percent < policy.Min && !isBelowMin {
+		return requirement{}, fmt.Errorf(
+			".covgate %.1f is below min_coverage %.1f; raise it",
+			threshold.Percent, policy.Min,
+		)
+	}
+	return requirement{threshold.Percent, threshold.Explicit, isBelowMin}, nil
 }
 
 func thresholdFailedResult(relPkg string, err error) checkResult {
@@ -107,4 +123,32 @@ func testsFailedResult(
 	_, _ = fmt.Fprint(&b, string(output))
 	_, _ = fmt.Fprintln(&b)
 	return checkResult{b.String(), false, elapsed}
+}
+
+type verdict struct {
+	status string
+	suffix string
+}
+
+func judgeCoverage(
+	coverage float64, required requirement, ctx checkPackageCtx,
+) verdict {
+	if coverage < required.percent {
+		return verdict{"FAIL", ""}
+	}
+	if required.isBelowMin && coverage >= ctx.policy.Min {
+		return verdict{"FAIL", fmt.Sprintf(
+			" (meets min_coverage %.1f; remove it from coverage_below_min in %s)",
+			ctx.policy.Min, repoconfig.FileName,
+		)}
+	}
+	gap := coverage - required.percent
+	canLag := ctx.tightnessEnabled && required.isExplicit
+	if canLag && gap > ctx.tightnessTolerance {
+		return verdict{"LOOSE", fmt.Sprintf(
+			" (required lags actual by %.1fpp; update .covgate to >= %.1f)",
+			gap, coverage-ctx.tightnessTolerance,
+		)}
+	}
+	return verdict{"PASS", ""}
 }
