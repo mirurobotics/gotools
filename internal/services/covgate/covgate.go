@@ -72,7 +72,8 @@ func (r *runner) run(opts Opts) error {
 	if err := validateListedPackages(opts.Policy); err != nil {
 		return err
 	}
-	if err := compareWithBase(opts.Policy, opts.BaseRef); err != nil {
+	base, err := loadBasePolicy(opts)
+	if err != nil {
 		return err
 	}
 	found, err := r.discover(opts)
@@ -87,6 +88,7 @@ func (r *runner) run(opts Opts) error {
 		srcPrefix:          opts.SrcPrefix,
 		testDir:            opts.TestDir,
 		policy:             opts.Policy,
+		base:               base,
 		tightnessEnabled:   opts.TightnessEnabled,
 		tightnessTolerance: opts.TightnessTolerance,
 	}

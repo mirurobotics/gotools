@@ -21,6 +21,7 @@ type checkPackageCtx struct {
 	srcPrefix          string
 	testDir            string
 	policy             repoconfig.CoveragePolicy
+	base               basePolicy
 	tightnessEnabled   bool
 	tightnessTolerance float64
 }
@@ -31,7 +32,7 @@ func (r *runner) checkPackage(pkg string, ctx checkPackageCtx) checkResult {
 	if _, ok := ctx.policy.Exempt[relPkg]; ok {
 		return r.checkTests(relPkg, testPaths)
 	}
-	required, err := findRequirement(relPkg, ctx.policy)
+	required, err := findRequirement(relPkg, ctx)
 	if err != nil {
 		return thresholdFailedResult(relPkg, err)
 	}
@@ -80,9 +81,8 @@ type requirement struct {
 	isBelowMin bool
 }
 
-func findRequirement(
-	relPkg string, policy repoconfig.CoveragePolicy,
-) (requirement, error) {
+func findRequirement(relPkg string, ctx checkPackageCtx) (requirement, error) {
+	policy := ctx.policy
 	threshold, err := gocover.GetThreshold("./"+relPkg, policy.Min)
 	if err != nil {
 		return requirement{}, err
@@ -92,6 +92,12 @@ func findRequirement(
 		return requirement{}, fmt.Errorf(
 			"is in coverage_below_min; add a .covgate with its score",
 		)
+	}
+	if isBelowMin {
+		err := ctx.base.rejectLowered(relPkg, threshold.Percent)
+		if err != nil {
+			return requirement{}, err
+		}
 	}
 	if threshold.Percent < policy.Min && !isBelowMin {
 		return requirement{}, fmt.Errorf(

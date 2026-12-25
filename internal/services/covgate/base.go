@@ -1,7 +1,6 @@
 package covgate
 
 import (
-	"errors"
 	"fmt"
 	"path"
 
@@ -9,54 +8,55 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 )
 
-func compareWithBase(policy repoconfig.CoveragePolicy, baseRef string) error {
-	if baseRef == "" {
-		return nil
+func loadBasePolicy(opts Opts) (basePolicy, error) {
+	base := basePolicy{ref: opts.BaseRef, policy: opts.Policy}
+	if opts.BaseRef == "" || len(opts.Policy.BelowMin) == 0 {
+		return base, nil
 	}
-	data, err := readAtRef(baseRef, repoconfig.FileName)
+	data, err := readAtRef(opts.BaseRef, repoconfig.FileName)
 	if err != nil {
-		return err
+		return basePolicy{}, err
 	}
-	base, err := repoconfig.Parse(baseRef+":"+repoconfig.FileName, data)
-	if err != nil {
-		return err
-	}
-	var lowered []error
-	for _, pkg := range policy.BelowMin {
-		required, err := findBaseRequirement(pkg, base.Coverage, baseRef)
-		if err != nil {
-			return err
-		}
-		current, err := gocover.LookupThreshold(pkg)
-		if err != nil {
-			return err
-		}
-		if current < required {
-			lowered = append(lowered, fmt.Errorf(
-				"%s/.covgate: %.1f is below the %.1f required at %s",
-				pkg, current, required, baseRef,
-			))
-		}
-	}
-	return errors.Join(lowered...)
+	cfg, err := repoconfig.Parse(opts.BaseRef+":"+repoconfig.FileName, data)
+	base.policy = cfg.Coverage
+	return base, err
 }
 
-func findBaseRequirement(
-	pkg string, base repoconfig.CoveragePolicy, baseRef string,
-) (float64, error) {
-	if _, ok := base.Exempt[pkg]; ok {
+type basePolicy struct {
+	ref    string
+	policy repoconfig.CoveragePolicy
+}
+
+func (b basePolicy) rejectLowered(pkg string, current float64) error {
+	if b.ref == "" {
+		return nil
+	}
+	required, err := b.findRequired(pkg)
+	if err != nil {
+		return err
+	}
+	if current < required {
+		return fmt.Errorf(
+			".covgate %v is below the %v required at %s", current, required, b.ref,
+		)
+	}
+	return nil
+}
+
+func (b basePolicy) findRequired(pkg string) (float64, error) {
+	if _, ok := b.policy.Exempt[pkg]; ok {
 		return 0, nil
 	}
 	covgateFile := path.Join(pkg, ".covgate")
-	data, err := readAtRef(baseRef, covgateFile)
+	data, err := readAtRef(b.ref, covgateFile)
 	if err != nil {
 		return 0, err
 	}
 	if data == nil {
-		return base.Min, nil
+		return b.policy.Min, nil
 	}
-	percent, err := gocover.ParseThreshold(baseRef+":"+covgateFile, data)
-	return min(percent, base.Min), err
+	percent, err := gocover.ParseThreshold(b.ref+":"+covgateFile, data)
+	return min(percent, b.policy.Min), err
 }
 
 func readAtRef(ref, file string) ([]byte, error) {
@@ -68,5 +68,8 @@ func readAtRef(ref, file string) ([]byte, error) {
 		return nil, nil
 	}
 	content, err := gocover.ExecOutput(nil, "git", "show", ref+":./"+file)
-	return []byte(content), err
+	if err != nil {
+		return nil, fmt.Errorf("git show %s:./%s: %w", ref, file, err)
+	}
+	return []byte(content), nil
 }

@@ -1,10 +1,9 @@
 package covgate
 
 import (
+	"bytes"
 	"fmt"
 	"os"
-	"os/exec"
-	"strings"
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/repoconfig"
@@ -15,66 +14,72 @@ const baseConfig = "min_coverage: 90\n" +
 	"coverage_exempt:\n  exempt: generated\n" +
 	"coverage_below_min: [listed]\n"
 
-func TestCompareWithBase(t *testing.T) {
+func TestCheckPackage_ComparesWithBase(t *testing.T) {
 	commitBase(t, baseConfig)
 
 	tests := []struct {
-		name    string
-		pkg     string
-		score   float64
-		wantErr string
+		name  string
+		pkg   string
+		score float64
+		want  string
 	}{
-		{"kept score", "listed", 50, ""},
-		{"raised score", "listed", 60, ""},
-		{"lowered score", "listed", 49.9, "49.9 is below the 50.0 required"},
-		{"newly listed at its .covgate", "gated", 40, ""},
-		{"newly listed below its .covgate", "gated", 39.9, "below the 40.0 required"},
-		{".covgate above the minimum", "strict", 90, ""},
-		{"new package at the old minimum", "added", 90, ""},
-		{"new package below the minimum", "added", 89.9, "below the 90.0 required"},
-		{"previously exempt", "exempt", 0, ""},
+		{"kept score", "listed", 50, "PASS"},
+		{"raised score", "listed", 60, "PASS"},
+		{"lowered score", "listed", 49.96, "49.96 is below the 50 required at HEAD"},
+		{"newly listed at its .covgate", "gated", 40, "PASS"},
+		{"newly listed below its .covgate", "gated", 39.9, "below the 40 required"},
+		{".covgate above the minimum", "strict", 90, "PASS"},
+		{"new package at the old minimum", "added", 90, "PASS"},
+		{"new package below the minimum", "added", 89.9, "below the 90 required"},
+		{"previously exempt", "exempt", 0, "PASS"},
 		{"malformed .covgate", "malformed", 50, "parse HEAD:malformed/.covgate"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			policy := listBelowMin(t, tc.pkg, tc.score)
-			assertErrContains(t, compareWithBase(policy, "HEAD"), tc.wantErr)
+			testutil.WriteCovgateFile(t, tc.pkg, fmt.Sprintf("%v\n", tc.score))
+			out := runAgainstBase(t, "HEAD", tc.score, tc.pkg)
+			testutil.AssertInOrder(t, out, tc.want)
 		})
 	}
 }
 
-func TestCompareWithBase_NoConfigAtBase(t *testing.T) {
+func TestRun_ReportsEveryLoweredScore(t *testing.T) {
 	commitBase(t, "")
+	testutil.WriteCovgateFile(t, "listed", "10\n")
+	testutil.WriteCovgateFile(t, "added", "79.9\n")
 
-	assertErrContains(t, compareWithBase(listBelowMin(t, "added", 80), "HEAD"), "")
-	err := compareWithBase(listBelowMin(t, "added", 79.9), "HEAD")
-	assertErrContains(t, err, "below the 80.0 required")
+	out := runAgainstBase(t, "HEAD", 79.9, "listed", "added")
+	for _, want := range []string{
+		"listed (.covgate 10 is below the 50", "added (.covgate 79.9 is below the 80",
+	} {
+		testutil.AssertInOrder(t, out, want)
+	}
 }
 
-func TestCompareWithBase_InModuleSubdirectory(t *testing.T) {
+func TestRun_ComparesWithBaseInModuleSubdirectory(t *testing.T) {
 	commitBase(t, baseConfig)
 	t.Chdir("module")
 
-	err := compareWithBase(listBelowMin(t, "listed", 30), "HEAD")
-	assertErrContains(t, err, "")
+	out := runAgainstBase(t, "HEAD", 30, "listed")
+	testutil.AssertInOrder(t, out, "PASS")
 }
 
-func TestCompareWithBase_Errors(t *testing.T) {
+func TestRun_BaseErrors(t *testing.T) {
 	commitBase(t, "min_coverage: 10\n")
 
-	policy := listBelowMin(t, "listed", 50)
-	assertErrContains(t, compareWithBase(policy, "HEAD"), "min_coverage: 10")
-	assertErrContains(t, compareWithBase(policy, "missing"), "git ls-tree missing")
-}
+	out := runAgainstBase(t, "HEAD", 50, "listed")
+	testutil.AssertInOrder(t, out, "min_coverage: 10")
+	out = runAgainstBase(t, "missing", 50, "listed")
+	testutil.AssertInOrder(t, out, "git ls-tree missing")
+	out = runAgainstBase(t, "HEAD", 90)
+	testutil.AssertInOrder(t, out, "All packages meet")
 
-func TestRun_ComparesWithBase(t *testing.T) {
-	commitBase(t, baseConfig)
-
-	//nolint:exhaustruct // test uses partial initialization
-	job := runner{}
-	//nolint:exhaustruct // test uses partial initialization
-	err := job.run(Opts{Policy: listBelowMin(t, "listed", 10), BaseRef: "HEAD"})
-	assertErrContains(t, err, "below the 50.0 required")
+	testutil.FakeTool(t, "git", "[ \"$1\" = ls-tree ] && echo gotools.yaml\n")
+	out = runAgainstBase(t, "HEAD", 50, "listed")
+	testutil.AssertInOrder(t, out, "git show HEAD:./gotools.yaml")
+	testutil.FakeTool(t, "git", "[ \"$4\" = gotools.yaml ]\n")
+	out = runAgainstBase(t, "HEAD", 50, "listed")
+	testutil.AssertInOrder(t, out, "git ls-tree HEAD listed/.covgate")
 }
 
 func commitBase(t *testing.T, config string) {
@@ -96,39 +101,32 @@ func commitBase(t *testing.T, config string) {
 			t.Fatal(err)
 		}
 	}
-	runGit(t, "init", "--quiet")
-	runGit(t, "add", ".")
-	runGit(
+	testutil.IsolateGit(t)
+	testutil.RunGit(t, "init", "--quiet")
+	testutil.RunGit(t, "add", ".")
+	testutil.RunGit(
 		t, "-c", "user.name=test", "-c", "user.email=test@example.com",
 		"commit", "--quiet", "--message", "base",
 	)
 }
 
-func runGit(t *testing.T, args ...string) {
+func runAgainstBase(t *testing.T, ref string, coverage float64, pkgs ...string) string {
 	t.Helper()
-	//nolint:gosec // G204: trusted test arguments
-	cmd := exec.CommandContext(t.Context(), "git", args...)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, out)
+	paths := make([]string, len(pkgs))
+	for i, pkg := range pkgs {
+		paths[i] = modName + "/" + pkg
 	}
-}
-
-func listBelowMin(t *testing.T, pkg string, score float64) repoconfig.CoveragePolicy {
-	t.Helper()
-	testutil.WriteCovgateFile(t, pkg, fmt.Sprintf("%.1f\n", score))
 	//nolint:exhaustruct // test uses partial initialization
-	return repoconfig.CoveragePolicy{Min: 95, BelowMin: []string{pkg}}
-}
-
-func assertErrContains(t *testing.T, err error, want string) {
-	t.Helper()
-	if want == "" {
-		if err != nil {
-			t.Errorf("unexpected error: %v", err)
-		}
-		return
+	job := runner{
+		goModule:       func() (string, error) { return modName, nil },
+		goListPackages: func(string) ([]string, error) { return paths, nil },
+		measure:        fakeMeasure(coverage),
 	}
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("error = %v, want it to contain %q", err, want)
+	var out bytes.Buffer
+	policy := repoconfig.CoveragePolicy{Min: 95, Exempt: nil, BelowMin: pkgs}
+	//nolint:exhaustruct // test uses partial initialization
+	if err := job.run(Opts{Out: &out, Policy: policy, BaseRef: ref}); err != nil {
+		_, _ = fmt.Fprintln(&out, err)
 	}
+	return out.String()
 }
