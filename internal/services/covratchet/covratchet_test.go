@@ -67,7 +67,8 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{
 		measure: func(string, []string) (gocover.Measurement, error) {
-			return gocover.Measurement{}, fmt.Errorf("tests failed")
+			//nolint:exhaustruct // test uses partial initialization
+			return gocover.Measurement{Output: []byte("boom")}, errors.New("exit 1")
 		},
 	}
 
@@ -75,8 +76,9 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
 		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
 	}
-	if !testutil.HasLineWith(res.output, "FAIL", "tests failed") {
-		t.Errorf("missing FAIL and the error: %s", res.output)
+	want := "FAIL       80.0%         \u2014  internal/foo (exit 1)\nboom"
+	if res.output != want {
+		t.Errorf("got %q, want %q", res.output, want)
 	}
 }
 
@@ -110,8 +112,8 @@ func TestRatchetPackage_New_BelowMin(t *testing.T) {
 	if res.updated != 0 || res.unchanged != 1 || res.failed != 0 {
 		t.Errorf("got (%d,%d,%d), want (0,1,0)", res.updated, res.unchanged, res.failed)
 	}
-	if !strings.Contains(res.output, "SKIP") {
-		t.Errorf("missing SKIP: %s", res.output)
+	if !strings.Contains(res.output, "SKIP           \u2014     79.9%") {
+		t.Errorf("missing SKIP without a previous score: %q", res.output)
 	}
 	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("stat .covgate = %v, want no file", err)
