@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/gocover"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -81,36 +82,26 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 }
 
 func TestRatchetPackage_New(t *testing.T) {
-	path := filepath.Join(testutil.MakePkgDir(t, pkgRel), ".covgate")
-
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{measure: fakeMeasure(80.0)}
-
-	res := run.ratchetPackage(pkgName, ctx80())
-	if res.updated != 1 || res.unchanged != 0 || res.failed != 0 {
-		t.Errorf("got (%d,%d,%d), want (1,0,0)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "NEW") {
-		t.Errorf("missing NEW: %s", res.output)
-	}
-
-	//nolint:gosec // G304: test file read
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(data); got != "80.0\n" {
-		t.Errorf(".covgate = %q, want %q", got, "80.0\n")
-	}
-}
-
-func TestRatchetPackage_New_WriteError(t *testing.T) {
-	res := writeNewCovgate("/nonexistent/dir/.covgate", 85.0, pkgRel)
-	if res.updated != 0 || res.unchanged != 0 || res.failed != 1 {
-		t.Errorf("got (%d,%d,%d), want (0,0,1)", res.updated, res.unchanged, res.failed)
-	}
-	if !strings.Contains(res.output, "FAIL") {
-		t.Errorf("missing FAIL: %s", res.output)
+	ctx := ctx80()
+	ctx.policy.BelowMin = []string{"listed"}
+	for relPkg, coverage := range map[string]float64{
+		"at-min": 80, "above-min": 85, "listed": 60,
+	} {
+		path := filepath.Join(testutil.MakePkgDir(t, relPkg), ".covgate")
+		//nolint:exhaustruct // test uses partial initialization
+		run := runner{measure: fakeMeasure(coverage)}
+		res := run.ratchetPackage(modName+"/"+relPkg, ctx)
+		if res.updated != 1 || !strings.Contains(res.output, "NEW") {
+			t.Errorf("%s: updated = %d: %s", relPkg, res.updated, res.output)
+		}
+		//nolint:gosec // G304: test file read
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := fmt.Sprintf("%.1f\n", coverage); string(data) != want {
+			t.Errorf("%s: .covgate = %q, want %q", relPkg, data, want)
+		}
 	}
 }
 
@@ -276,5 +267,6 @@ func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error
 }
 
 func ctx80() ratchetCtx {
-	return ratchetCtx{module: modName, srcPrefix: "", testDir: "", minCoverage: 80}
+	policy := repoconfig.CoveragePolicy{Min: 80, Exempt: nil, BelowMin: nil}
+	return ratchetCtx{module: modName, srcPrefix: "", testDir: "", policy: policy}
 }

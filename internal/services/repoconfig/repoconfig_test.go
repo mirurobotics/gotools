@@ -97,6 +97,8 @@ func TestLoad_InvalidCoveragePolicy(t *testing.T) {
 		"coverage_exempt: {pkg/a: ' '}",
 		"coverage_exempt: {pkg/a: mocks}\ncoverage_below_min: [pkg/a]",
 		"coverage_below_min: {pkg/a: 70}",
+		"coverage_below_min: [./pkg/a]",
+		"coverage_exempt: {./pkg/a: mocks}",
 	} {
 		dir := t.TempDir()
 		writeConfig(config)(t, dir)
