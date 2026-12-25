@@ -113,6 +113,8 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 	}
 
 	switch {
+	case !measured.HasStatements:
+		return noStatementsResult(previous, relPkg)
 	case measured.Coverage < ctx.minCoverage:
 		return belowMinResult(previous, measured.Coverage, ctx.minCoverage, relPkg)
 	case !isNew && measured.Coverage <= current:
@@ -140,6 +142,11 @@ func (r *runner) summarize(out io.Writer, results []ratchetResult) error {
 		return fmt.Errorf("%d package(s) failed", failed)
 	}
 	return nil
+}
+
+func noStatementsResult(previous, relPkg string) ratchetResult {
+	line := formatRow("SKIP", previous, noScore, relPkg+" (no statements)")
+	return ratchetResult{output: line, updated: 0, unchanged: 1, failed: 0}
 }
 
 func belowMinResult(

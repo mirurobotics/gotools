@@ -20,7 +20,8 @@ func NewCovratchetCommand() *cobra.Command {
 			"thresholds up when actual coverage exceeds " +
 			"the current threshold. Packages at or above " +
 			"min_coverage without a .covgate get one, " +
-			"and lower ones are shown as SKIP.",
+			"and lower ones and those with no statements " +
+			"outside generated files are shown as SKIP.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := repoconfig.Load(".")
 			if err != nil {

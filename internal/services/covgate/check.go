@@ -38,6 +38,9 @@ func (r *runner) checkPackage(pkg string, ctx checkPackageCtx) checkResult {
 	if testErr != nil {
 		return testsFailedResult(relPkg, measured.Output, elapsed)
 	}
+	if !measured.HasStatements {
+		return testsPassedResult(relPkg, elapsed)
+	}
 	judged := judgeCoverage(measured.Coverage, required, ctx)
 	row := fmt.Sprintf(
 		"%-7s  %7.1f%%  %7.1f%%  %8s  %s%s\n",
@@ -96,6 +99,14 @@ func testsFailedResult(
 	return checkResult{b.String(), false, elapsed}
 }
 
+func testsPassedResult(relPkg string, elapsed time.Duration) checkResult {
+	row := fmt.Sprintf(
+		"%-7s  %8s  %8s  %8s  %s\n",
+		"PASS", "---", "---", fmtDuration(elapsed), relPkg,
+	)
+	return checkResult{row, true, elapsed}
+}
+
 type verdict struct {
 	status string
 	suffix string
@@ -116,12 +127,4 @@ func judgeCoverage(
 		)}
 	}
 	return verdict{"PASS", ""}
-}
-
-func testsPassedResult(relPkg string, elapsed time.Duration) checkResult {
-	row := fmt.Sprintf(
-		"%-7s  %8s  %8s  %8s  %s\n",
-		"PASS", "---", "---", fmtDuration(elapsed), relPkg,
-	)
-	return checkResult{row, true, elapsed}
 }

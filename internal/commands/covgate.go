@@ -20,7 +20,9 @@ func NewCovgateCommand() *cobra.Command {
 			"with coverage instrumentation, and checks " +
 			"per-package coverage against thresholds. " +
 			"Every package must meet min_coverage from " +
-			repoconfig.FileName + "; a .covgate can only raise that.",
+			repoconfig.FileName + "; a .covgate can only raise that. " +
+			"Files with a \"Code generated ... DO NOT EDIT.\" header do not count, " +
+			"and a package with no other statements only needs passing tests.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cfg, err := repoconfig.Load(".")
 			if err != nil {
