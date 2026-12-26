@@ -84,7 +84,10 @@ func (r *runner) previous(prefix string, errW io.Writer) (string, error) {
 
 	pat := `^` + regexp.QuoteMeta(prefix) +
 		`[0-9]+\.[0-9]+\.[0-9]+$`
-	pattern := regexp.MustCompile(pat)
+	pattern, err := regexp.Compile(pat)
+	if err != nil {
+		return "", fmt.Errorf("tag prefix %q: %w", prefix, err)
+	}
 	matched := FilterTags(tags, pattern)
 
 	if len(matched) == 0 {
@@ -103,7 +106,10 @@ func (r *runner) latest(prefix string, errW io.Writer) (string, error) {
 
 	pat := `^` + regexp.QuoteMeta(prefix) +
 		`[0-9]+\.[0-9]+\.[0-9]+`
-	pattern := regexp.MustCompile(pat)
+	pattern, err := regexp.Compile(pat)
+	if err != nil {
+		return "", fmt.Errorf("tag prefix %q: %w", prefix, err)
+	}
 	matched := FilterTags(tags, pattern)
 
 	if len(matched) == 0 {
