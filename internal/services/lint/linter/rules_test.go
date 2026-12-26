@@ -124,19 +124,23 @@ func TestRun_ExcludeFilter_SkipFileLen(t *testing.T) {
 	}
 }
 
-func TestRun_ExcludeFilter_GenericName(t *testing.T) {
+func TestRun_ExcludeFilter_PerRule(t *testing.T) {
+	panicSrc := "package foo\n\nfunc f() { panic(\"boom\") }\n"
 	tests := []struct {
 		name      string
+		src       string
 		cfg       Config
 		wantDiags int
 	}{
-		{"included", defaultCfg(), 1},
-		{"excluded", cfgExcluding(RuleGenericName), 0},
+		{"genericname included", "package utils\n", defaultCfg(), 1},
+		{"genericname excluded", "package utils\n", cfgExcluding(RuleGenericName), 0},
+		{"nopanic included", panicSrc, defaultCfg(), 1},
+		{"nopanic excluded", panicSrc, cfgExcluding(RuleNoPanic), 0},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			writeFile(t, filepath.Join(dir, "hash.go"), "package utils\n")
+			writeFile(t, filepath.Join(dir, "hash.go"), tc.src)
 			if err := ValidateExclusions(tc.cfg.Exclude); err != nil {
 				t.Fatal(err)
 			}
