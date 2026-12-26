@@ -1,9 +1,11 @@
 package tag
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
+	"regexp/syntax"
 	"testing"
 )
 
@@ -148,6 +150,17 @@ func TestPrevious_GitError(t *testing.T) {
 	_, err := run.previous("v", nil)
 	if err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestPrevious_InvalidPrefix(t *testing.T) {
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{gitTags: fakeGitTags([]string{"v1.0.0"}, nil)}
+
+	_, err := run.previous("\xff", nil)
+	var syntaxErr *syntax.Error
+	if !errors.As(err, &syntaxErr) || syntaxErr.Code != syntax.ErrInvalidUTF8 {
+		t.Fatalf("got error %v, want %v", err, syntax.ErrInvalidUTF8)
 	}
 }
 

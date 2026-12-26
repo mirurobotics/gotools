@@ -77,33 +77,23 @@ type runner struct {
 }
 
 func (r *runner) previous(prefix string, errW io.Writer) (string, error) {
-	tags, err := r.gitTags(errW)
-	if err != nil {
-		return "", err
-	}
-
-	pat := `^` + regexp.QuoteMeta(prefix) +
-		`[0-9]+\.[0-9]+\.[0-9]+$`
-	pattern := regexp.MustCompile(pat)
-	matched := FilterTags(tags, pattern)
-
-	if len(matched) == 0 {
-		return "", fmt.Errorf("no tags matching %sX.Y.Z found", prefix)
-	}
-
-	SortVersionTags(matched)
-	return matched[len(matched)-1], nil
+	return r.newest(prefix, `[0-9]+\.[0-9]+\.[0-9]+$`, errW)
 }
 
 func (r *runner) latest(prefix string, errW io.Writer) (string, error) {
+	return r.newest(prefix, `[0-9]+\.[0-9]+\.[0-9]+`, errW)
+}
+
+func (r *runner) newest(prefix, versionPattern string, errW io.Writer) (string, error) {
 	tags, err := r.gitTags(errW)
 	if err != nil {
 		return "", err
 	}
 
-	pat := `^` + regexp.QuoteMeta(prefix) +
-		`[0-9]+\.[0-9]+\.[0-9]+`
-	pattern := regexp.MustCompile(pat)
+	pattern, err := regexp.Compile(`^` + regexp.QuoteMeta(prefix) + versionPattern)
+	if err != nil {
+		return "", fmt.Errorf("tag prefix %q: %w", prefix, err)
+	}
 	matched := FilterTags(tags, pattern)
 
 	if len(matched) == 0 {

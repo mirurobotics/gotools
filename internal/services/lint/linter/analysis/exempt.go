@@ -2,6 +2,8 @@ package analysis
 
 import (
 	"go/ast"
+	"path/filepath"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -20,7 +22,12 @@ func IsExampleFunc(filename string, decl *ast.FuncDecl) bool {
 	if decl.Recv != nil || !IsTestFile(filename) {
 		return false
 	}
-	return isTestName(decl.Name.Name, "Example")
+	return HasWordPrefix(decl.Name.Name, "Example")
+}
+
+func IsTestCode(filename string) bool {
+	dirs := strings.Split(filepath.ToSlash(filename), "/")
+	return IsTestFile(filename) || slices.Contains(dirs, "tests")
 }
 
 // IsTestFile returns true if the filename ends with _test.go.
@@ -32,14 +39,14 @@ func IsTestFunc(decl *ast.FuncDecl) bool {
 		return false
 	}
 	for _, prefix := range []string{"Test", "Benchmark", "Fuzz", "Example"} {
-		if isTestName(decl.Name.Name, prefix) {
+		if HasWordPrefix(decl.Name.Name, prefix) {
 			return true
 		}
 	}
 	return false
 }
 
-func isTestName(name, prefix string) bool {
+func HasWordPrefix(name, prefix string) bool {
 	suffix, ok := strings.CutPrefix(name, prefix)
 	if !ok || suffix == "" {
 		return ok
