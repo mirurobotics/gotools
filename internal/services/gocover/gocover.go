@@ -124,8 +124,13 @@ func LookupThreshold(pkgDir string) (float64, error) {
 }
 
 // BuildTestPaths returns the test package paths for a source package.
-func BuildTestPaths(pkg, relPkg, srcPrefix, testDir string) []string {
+func BuildTestPaths(
+	pkg, relPkg, srcPrefix, testDir string, extraTests map[string]string,
+) []string {
 	paths := []string{pkg}
+	if extra, ok := extraTests[relPkg]; ok {
+		paths = append(paths, extra)
+	}
 	if testDir == "" || srcPrefix == "" {
 		return paths
 	}

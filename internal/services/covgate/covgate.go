@@ -17,6 +17,7 @@ type Opts struct {
 	Packages           string
 	SrcPrefix          string
 	TestDir            string
+	ExtraTests         map[string]string
 	MinCoverage        float64
 	TightnessEnabled   bool
 	TightnessTolerance float64
@@ -78,6 +79,7 @@ func (r *runner) run(opts Opts) error {
 		module:             found.module,
 		srcPrefix:          opts.SrcPrefix,
 		testDir:            opts.TestDir,
+		extraTests:         opts.ExtraTests,
 		minCoverage:        opts.MinCoverage,
 		tightnessEnabled:   opts.TightnessEnabled,
 		tightnessTolerance: opts.TightnessTolerance,

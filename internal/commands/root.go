@@ -21,7 +21,9 @@ func NewRootCommand() *cobra.Command {
 			"(such as \"deps update\"), keyed by flag name. " +
 			"Flags passed on the command line win; --help shows built-in defaults." +
 			"\n\nThe top-level key min_coverage sets the lowest score " +
-			"covgate accepts and covratchet writes for any package.",
+			"covgate accepts and covratchet writes for any package. " +
+			"extra_tests maps a package such as internal/foo to a test path " +
+			"such as ./tests/bar/... that also counts toward its score.",
 		SilenceErrors:     true,
 		SilenceUsage:      true,
 		PersistentPreRunE: applyRepoConfig,

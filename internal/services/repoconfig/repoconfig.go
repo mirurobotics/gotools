@@ -15,6 +15,7 @@ const FileName = "gotools.yaml"
 type Config struct {
 	Sections    map[string]map[string]string
 	MinCoverage float64
+	ExtraTests  map[string]string
 }
 
 func Load(dir string) (Config, error) {
@@ -30,6 +31,7 @@ func Load(dir string) (Config, error) {
 func parse(path string, data []byte) (Config, error) {
 	var raw struct {
 		MinCoverage float64                       `yaml:"min_coverage"`
+		ExtraTests  map[string]string             `yaml:"extra_tests"`
 		Sections    map[string]map[string]*string `yaml:",inline"`
 	}
 	raw.MinCoverage = lowestMinCoverage
@@ -47,7 +49,11 @@ func parse(path string, data []byte) (Config, error) {
 		}
 		sections[name] = section
 	}
-	return Config{Sections: sections, MinCoverage: raw.MinCoverage}, nil
+	return Config{
+		Sections:    sections,
+		MinCoverage: raw.MinCoverage,
+		ExtraTests:  raw.ExtraTests,
+	}, nil
 }
 
 func toSection(

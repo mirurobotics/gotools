@@ -136,17 +136,23 @@ func TestBuildTestPaths(t *testing.T) {
 		relPkg    string
 		srcPrefix string
 		tDir      string
+		extra     map[string]string
 		wantLen   int
 	}{
-		{"no test dir", "mod/pkg/errs", "pkg/errs", "pkg", "", 1},
-		{"empty prefix", "mod/pkg/errs", "pkg/errs", "", dir + "/tests", 1},
-		{"with test dir", "mod/pkg/errs", "pkg/errs", "pkg", dir + "/tests", 2},
-		{"test dir missing", "mod/pkg/foo", "pkg/foo", "pkg", dir + "/tests", 1},
+		{"no test dir", "mod/pkg/errs", "pkg/errs", "pkg", "", nil, 1},
+		{"empty prefix", "mod/pkg/errs", "pkg/errs", "", dir + "/tests", nil, 1},
+		{"with test dir", "mod/pkg/errs", "pkg/errs", "pkg", dir + "/tests", nil, 2},
+		{"test dir missing", "mod/pkg/foo", "pkg/foo", "pkg", dir + "/tests", nil, 1},
+		{
+			"extra tests of another package", "mod/pkg/foo", "pkg/foo", "pkg", "",
+			map[string]string{"pkg/errs": "./tests/..."},
+			1,
+		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := BuildTestPaths(tc.pkg, tc.relPkg, tc.srcPrefix, tc.tDir)
+			got := BuildTestPaths(tc.pkg, tc.relPkg, tc.srcPrefix, tc.tDir, tc.extra)
 			if len(got) != tc.wantLen {
 				t.Errorf("len = %d, want %d: %v", len(got), tc.wantLen, got)
 			}
