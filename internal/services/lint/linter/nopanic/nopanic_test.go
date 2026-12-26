@@ -74,19 +74,7 @@ func TestCheck_RegexpPattern(t *testing.T) {
 		{"concatenated literals", "regexp.MustCompile((`a+` + `b`) + \"c\")", 0},
 		{"package const", "regexp.MustCompile(`^` + pkgPattern)", 0},
 		{"local const", "const pat = `a`; regexp.MustCompile(pat)", 0},
-		{"local variable", "pat := `a` + pkgPattern; regexp.MustCompile(pat)", 0},
-		{"local var declaration", "var pat = `a`; regexp.MustCompile(pat)", 0},
-		{"variable of a variable", "a := `a`; b := a + `b`; regexp.MustCompile(b)", 0},
-		{"reassigned", "pat := `a`; pat = arg; regexp.MustCompile(pat)", 1},
-		{"appended to", "pat := `a`; pat += arg; regexp.MustCompile(pat)", 1},
-		{
-			"range target",
-			"pat := `a`; for _, pat = range args {}; regexp.MustCompile(pat)",
-			1,
-		},
-		{"address taken", "pat := `a`; fill(&pat); regexp.MustCompile(pat)", 1},
-		{"no initial value", "var pat string; regexp.MustCompile(pat)", 1},
-		{"range variable", "for _, pat := range args { regexp.MustCompile(pat) }", 1},
+		{"local variable", "pat := `a`; regexp.MustCompile(pat)", 1},
 		{"parameter", "regexp.MustCompile(arg)", 1},
 		{"partly run-time text", "regexp.MustCompile(`^` + arg)", 1},
 		{"call result", "regexp.MustCompile(regexp.QuoteMeta(`a`))", 1},
@@ -102,14 +90,14 @@ func TestCheck_RegexpPattern(t *testing.T) {
 	}
 }
 
+func inFunc(stmt string) string {
+	return "package foo\n\nimport \"regexp\"\n\nconst pkgPattern = `a`\n\n" +
+		"var pkgVar = `a`\n\nfunc f(arg string) {\n" + stmt + "\n}\n"
+}
+
 func TestCheck_AliasedRegexpImport(t *testing.T) {
 	src := "package foo\n\nimport re \"regexp\"\n\nvar pat = re.MustCompile(`a`)\n"
 	assertCount(t, "foo.go", src, 0)
-}
-
-func inFunc(stmt string) string {
-	return "package foo\n\nimport \"regexp\"\n\nconst pkgPattern = `a`\n\n" +
-		"var pkgVar = `a`\n\nfunc f(arg string, args []string) {\n" + stmt + "\n}\n"
 }
 
 func assertCount(t *testing.T, filename, src string, wantN int) {

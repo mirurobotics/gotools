@@ -93,79 +93,21 @@ func isConstantRegexp(file *ast.File, call *ast.CallExpr) bool {
 	if !ok || pkg.Obj != nil || pkg.Name != analysis.PkgImportName(file, "regexp") {
 		return false
 	}
-	return isConstantText(file, call.Args[0])
+	return isConstantText(call.Args[0])
 }
 
 func isRegexpCompile(name string) bool {
 	return name == "MustCompile" || name == "MustCompilePOSIX"
 }
 
-func isConstantText(file *ast.File, expr ast.Expr) bool {
+func isConstantText(expr ast.Expr) bool {
 	switch expr := ast.Unparen(expr).(type) {
 	case *ast.BasicLit:
 		return true
 	case *ast.BinaryExpr:
-		return isConstantText(file, expr.X) && isConstantText(file, expr.Y)
+		return isConstantText(expr.X) && isConstantText(expr.Y)
 	case *ast.Ident:
-		return isConstantName(file, expr)
+		return expr.Obj != nil && expr.Obj.Kind == ast.Con
 	}
 	return false
-}
-
-func isConstantName(file *ast.File, name *ast.Ident) bool {
-	if name.Obj == nil {
-		return false
-	}
-	if name.Obj.Kind == ast.Con {
-		return true
-	}
-	isPackageVar := file.Scope.Lookup(name.Name) == name.Obj
-	if isPackageVar || isReassigned(file, name) {
-		return false
-	}
-	value := initialValue(name)
-	return value != nil && isConstantText(file, value)
-}
-
-func isReassigned(file *ast.File, name *ast.Ident) bool {
-	isName := func(expr ast.Expr) bool {
-		ident, ok := ast.Unparen(expr).(*ast.Ident)
-		return ok && ident.Obj == name.Obj
-	}
-	found := false
-	ast.Inspect(file, func(node ast.Node) bool {
-		if node != name.Obj.Decl && slices.ContainsFunc(writableExprs(node), isName) {
-			found = true
-		}
-		return !found
-	})
-	return found
-}
-
-func writableExprs(node ast.Node) []ast.Expr {
-	switch node := node.(type) {
-	case *ast.AssignStmt:
-		return node.Lhs
-	case *ast.RangeStmt:
-		return []ast.Expr{node.Key, node.Value}
-	case *ast.UnaryExpr:
-		if node.Op == token.AND {
-			return []ast.Expr{node.X}
-		}
-	}
-	return nil
-}
-
-func initialValue(name *ast.Ident) ast.Expr {
-	switch decl := name.Obj.Decl.(type) {
-	case *ast.AssignStmt:
-		if len(decl.Lhs) == 1 && len(decl.Rhs) == 1 {
-			return decl.Rhs[0]
-		}
-	case *ast.ValueSpec:
-		if len(decl.Names) == 1 && len(decl.Values) == 1 {
-			return decl.Values[0]
-		}
-	}
-	return nil
 }
