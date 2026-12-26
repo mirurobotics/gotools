@@ -41,6 +41,9 @@ func parse(path string, data []byte) (Config, error) {
 	if err := validateMinCoverage(raw.MinCoverage); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
+	if err := validateExtraTests(raw.ExtraTests); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
 	sections := make(map[string]map[string]string, len(raw.Sections))
 	for name, values := range raw.Sections {
 		section, err := toSection(path, name, values)

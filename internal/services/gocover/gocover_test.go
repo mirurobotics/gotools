@@ -148,6 +148,11 @@ func TestBuildTestPaths(t *testing.T) {
 			map[string]string{"pkg/errs": "./tests/..."},
 			1,
 		},
+		{
+			"extra and mirrored tests", "mod/pkg/errs", "pkg/errs", "pkg", dir + "/tests",
+			map[string]string{"pkg/errs": "./tests/..."},
+			3,
+		},
 	}
 
 	for _, tc := range tests {

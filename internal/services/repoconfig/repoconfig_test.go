@@ -102,6 +102,16 @@ func TestLoad_InvalidMinCoverage(t *testing.T) {
 	}
 }
 
+func TestLoad_InvalidExtraTests(t *testing.T) {
+	for _, value := range []string{"", "-skip=TestBroken", "tests/bar"} {
+		dir := t.TempDir()
+		writeConfig("extra_tests:\n  internal/foo: "+value+"\n")(t, dir)
+		if got, err := Load(dir); err == nil {
+			t.Errorf("Load() with %q = %v, want error", value, got)
+		}
+	}
+}
+
 func writeConfig(content string) func(t *testing.T, dir string) {
 	return func(t *testing.T, dir string) {
 		t.Helper()

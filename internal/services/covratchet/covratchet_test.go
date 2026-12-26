@@ -298,5 +298,7 @@ func fakeMeasure(cov float64) func(string, []string) (gocover.Measurement, error
 }
 
 func ctx80() ratchetCtx {
-	return ratchetCtx{module: modName, srcPrefix: "", testDir: "", minCoverage: 80}
+	return ratchetCtx{
+		module: modName, srcPrefix: "", testDir: "", extraTests: nil, minCoverage: 80,
+	}
 }
