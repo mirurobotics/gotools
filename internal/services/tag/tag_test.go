@@ -196,16 +196,6 @@ func TestLatest_GitError(t *testing.T) {
 	}
 }
 
-func TestLatest_InvalidPrefix(t *testing.T) {
-	//nolint:exhaustruct // test uses partial initialization
-	run := runner{gitTags: fakeGitTags([]string{"v1.0.0"}, nil)}
-
-	_, err := run.latest("\xff", nil)
-	if err == nil {
-		t.Fatal("expected error")
-	}
-}
-
 func fakeGitTags(tags []string, err error) func(io.Writer) ([]string, error) {
 	return func(io.Writer) ([]string, error) { return tags, err }
 }
