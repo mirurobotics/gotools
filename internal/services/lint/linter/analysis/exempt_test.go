@@ -27,6 +27,27 @@ func TestIsTestFile(t *testing.T) {
 	}
 }
 
+func TestIsTestCode(t *testing.T) {
+	tests := []struct {
+		file string
+		want bool
+	}{
+		{"internal/foo/foo_test.go", true},
+		{"tests/foo/foo.go", true},
+		{"internal/tests/foo.go", true},
+		{"internal/foo/foo.go", false},
+		{"internal/contests/foo.go", false},
+		{"internal/tests.go", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.file, func(t *testing.T) {
+			if got := IsTestCode(tc.file); got != tc.want {
+				t.Errorf("IsTestCode(%q) = %v, want %v", tc.file, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestIsLintSource(t *testing.T) {
 	tests := []struct {
 		file string

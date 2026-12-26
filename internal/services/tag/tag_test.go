@@ -1,9 +1,11 @@
 package tag
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
+	"regexp/syntax"
 	"testing"
 )
 
@@ -156,8 +158,9 @@ func TestPrevious_InvalidPrefix(t *testing.T) {
 	run := runner{gitTags: fakeGitTags([]string{"v1.0.0"}, nil)}
 
 	_, err := run.previous("\xff", nil)
-	if err == nil {
-		t.Fatal("expected error")
+	var syntaxErr *syntax.Error
+	if !errors.As(err, &syntaxErr) || syntaxErr.Code != syntax.ErrInvalidUTF8 {
+		t.Fatalf("got error %v, want %v", err, syntax.ErrInvalidUTF8)
 	}
 }
 

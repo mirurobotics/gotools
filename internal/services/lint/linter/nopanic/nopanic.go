@@ -3,17 +3,12 @@ package nopanic
 import (
 	"go/ast"
 	"go/token"
-	"path/filepath"
-	"slices"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/analysis"
 )
 
 func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diagnostic {
-	if isTestCode(filename) {
+	if analysis.IsTestCode(filename) {
 		return nil
 	}
 
@@ -37,11 +32,6 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 	return diags
 }
 
-func isTestCode(filename string) bool {
-	dirs := strings.Split(filepath.ToSlash(filename), "/")
-	return analysis.IsTestFile(filename) || slices.Contains(dirs, "tests")
-}
-
 func panickingName(call *ast.CallExpr) *ast.Ident {
 	switch fun := withoutTypeArgs(call.Fun).(type) {
 	case *ast.Ident:
@@ -49,7 +39,8 @@ func panickingName(call *ast.CallExpr) *ast.Ident {
 			return fun
 		}
 	case *ast.SelectorExpr:
-		if isMust(fun.Sel.Name) || isLogPanic(fun.Sel.Name) {
+		name := fun.Sel.Name
+		if analysis.HasWordPrefix(name, "Must") || isLogPanic(name) {
 			return fun.Sel
 		}
 	}
@@ -65,15 +56,6 @@ func withoutTypeArgs(fun ast.Expr) ast.Expr {
 		return ast.Unparen(generic.X)
 	}
 	return fun
-}
-
-func isMust(name string) bool {
-	suffix, ok := strings.CutPrefix(name, "Must")
-	if !ok || suffix == "" {
-		return ok
-	}
-	char, _ := utf8.DecodeRuneInString(suffix)
-	return unicode.IsUpper(char)
 }
 
 func isLogPanic(name string) bool {

@@ -77,6 +77,7 @@ func TestCheck_RegexpPattern(t *testing.T) {
 		{"local variable", "pat := `a`; regexp.MustCompile(pat)", 1},
 		{"parameter", "regexp.MustCompile(arg)", 1},
 		{"partly run-time text", "regexp.MustCompile(`^` + arg)", 1},
+		{"run-time text first", "regexp.MustCompile(arg + `$`)", 1},
 		{"call result", "regexp.MustCompile(regexp.QuoteMeta(`a`))", 1},
 		{"package variable", "regexp.MustCompile(pkgVar)", 1},
 		{"name from another file", "regexp.MustCompile(otherPattern)", 1},
@@ -120,4 +121,6 @@ func f() {
 	diags := Check(parsed.Fset, "foo.go", parsed.File)
 	linttest.AssertLines(t, diags, []int{4, 6}, "")
 	linttest.AssertCount(t, diags, 2, "panic is not allowed; return an error instead")
+	mustGet := diags[1:]
+	linttest.AssertCount(t, mustGet, 1, "MustGet is not allowed; return an error instead")
 }
