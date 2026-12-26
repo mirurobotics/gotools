@@ -121,6 +121,6 @@ func f() {
 	diags := Check(parsed.Fset, "foo.go", parsed.File)
 	linttest.AssertLines(t, diags, []int{4, 6}, "")
 	linttest.AssertCount(t, diags, 2, "panic is not allowed; return an error instead")
-	mustGet := diags[1:]
-	linttest.AssertCount(t, mustGet, 1, "MustGet is not allowed; return an error instead")
+	mustGetMsg := "MustGet is not allowed; return an error instead"
+	linttest.AssertCount(t, diags[1:], 1, mustGetMsg)
 }
