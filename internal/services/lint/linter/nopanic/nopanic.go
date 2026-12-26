@@ -30,7 +30,7 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 		diags = append(diags, analysis.Diagnostic{
 			File:    filename,
 			Line:    fset.Position(name.Pos()).Line,
-			Message: name.Name + " can panic; return an error instead",
+			Message: name.Name + " is not allowed; return an error instead",
 		})
 		return true
 	})
