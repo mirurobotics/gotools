@@ -70,7 +70,7 @@ func TestCheck_RegexpPattern(t *testing.T) {
 		wantN int
 	}{
 		{"literal", "regexp.MustCompile(`a+`)", 0},
-		{"POSIX literal", "regexp.MustCompilePOSIX(`a+`)", 0},
+		{"POSIX literal", "regexp.MustCompilePOSIX(`a+`)", 1},
 		{"concatenated literals", "regexp.MustCompile((`a+` + `b`) + \"c\")", 0},
 		{"package const", "regexp.MustCompile(`^` + pkgPattern)", 0},
 		{"local const", "const pat = `a`; regexp.MustCompile(pat)", 0},

@@ -86,7 +86,7 @@ func isLogPanic(name string) bool {
 
 func isConstantRegexp(file *ast.File, call *ast.CallExpr) bool {
 	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok || !isRegexpCompile(sel.Sel.Name) || len(call.Args) != 1 {
+	if !ok || sel.Sel.Name != "MustCompile" || len(call.Args) != 1 {
 		return false
 	}
 	pkg, ok := sel.X.(*ast.Ident)
@@ -94,10 +94,6 @@ func isConstantRegexp(file *ast.File, call *ast.CallExpr) bool {
 		return false
 	}
 	return isConstantText(call.Args[0])
-}
-
-func isRegexpCompile(name string) bool {
-	return name == "MustCompile" || name == "MustCompilePOSIX"
 }
 
 func isConstantText(expr ast.Expr) bool {
