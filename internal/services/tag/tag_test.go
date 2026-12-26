@@ -151,6 +151,16 @@ func TestPrevious_GitError(t *testing.T) {
 	}
 }
 
+func TestPrevious_InvalidPrefix(t *testing.T) {
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{gitTags: fakeGitTags([]string{"v1.0.0"}, nil)}
+
+	_, err := run.previous("\xff", nil)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}
+
 func TestLatest_IncludesPrerelease(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	run := runner{
@@ -181,6 +191,16 @@ func TestLatest_GitError(t *testing.T) {
 	run := runner{gitTags: fakeGitTags(nil, fmt.Errorf("git failed"))}
 
 	_, err := run.latest("v", nil)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}
+
+func TestLatest_InvalidPrefix(t *testing.T) {
+	//nolint:exhaustruct // test uses partial initialization
+	run := runner{gitTags: fakeGitTags([]string{"v1.0.0"}, nil)}
+
+	_, err := run.latest("\xff", nil)
 	if err == nil {
 		t.Fatal("expected error")
 	}
