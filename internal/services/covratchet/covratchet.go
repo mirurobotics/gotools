@@ -15,6 +15,7 @@ type Opts struct {
 	Packages    string
 	SrcPrefix   string
 	TestDir     string
+	ExtraTests  map[string]string
 	MinCoverage float64
 	Out         io.Writer
 }
@@ -34,6 +35,7 @@ type ratchetCtx struct {
 	module      string
 	srcPrefix   string
 	testDir     string
+	extraTests  map[string]string
 	minCoverage float64
 }
 
@@ -76,6 +78,7 @@ func (r *runner) run(opts Opts) error {
 		module:      module,
 		srcPrefix:   opts.SrcPrefix,
 		testDir:     opts.TestDir,
+		extraTests:  opts.ExtraTests,
 		minCoverage: opts.MinCoverage,
 	}
 	results := r.runPackages(pkgs, ctx, out)
@@ -104,7 +107,9 @@ func (r *runner) ratchetPackage(pkg string, ctx ratchetCtx) ratchetResult {
 	if !isNew {
 		status, previous = "UP", formatScore(current)
 	}
-	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
+	testPaths := gocover.BuildTestPaths(
+		pkg, relPkg, ctx.srcPrefix, ctx.testDir, ctx.extraTests,
+	)
 	measured, err := r.measure(pkg, testPaths)
 	if err != nil {
 		failed := failedResult(previous, noScore, relPkg, err)

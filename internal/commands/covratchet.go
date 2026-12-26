@@ -28,6 +28,7 @@ func NewCovratchetCommand() *cobra.Command {
 				return err
 			}
 			opts.MinCoverage = cfg.MinCoverage
+			opts.ExtraTests = cfg.ExtraTests
 			opts.Out = cmd.OutOrStdout()
 			return covratchet.Run(opts)
 		},

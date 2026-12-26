@@ -37,6 +37,14 @@ func TestLoad(t *testing.T) {
 			setup: writeConfig("min_coverage: 100\n"),
 			want:  Config{Sections: noSections, MinCoverage: 100},
 		},
+		{
+			name:  "extra tests",
+			setup: writeConfig("extra_tests:\n  internal/foo: ./tests/bar/...\n"),
+			want: Config{
+				Sections: noSections, MinCoverage: 80,
+				ExtraTests: map[string]string{"internal/foo": "./tests/bar/..."},
+			},
+		},
 		{name: "null value", setup: writeConfig("lint:\n  paths:\n"), wantErr: true},
 		{name: "malformed yaml", setup: writeConfig("lint: [\n"), wantErr: true},
 		{
@@ -90,6 +98,16 @@ func TestLoad_InvalidMinCoverage(t *testing.T) {
 		writeConfig(config)(t, dir)
 		if got, err := Load(dir); err == nil {
 			t.Errorf("Load() with %q = %v, want error", config, got)
+		}
+	}
+}
+
+func TestLoad_InvalidExtraTests(t *testing.T) {
+	for _, value := range []string{"", "-skip=TestBroken", "tests/bar"} {
+		dir := t.TempDir()
+		writeConfig("extra_tests:\n  internal/foo: "+value+"\n")(t, dir)
+		if got, err := Load(dir); err == nil {
+			t.Errorf("Load() with %q = %v, want error", value, got)
 		}
 	}
 }

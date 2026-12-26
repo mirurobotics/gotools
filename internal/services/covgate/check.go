@@ -18,6 +18,7 @@ type checkPackageCtx struct {
 	module             string
 	srcPrefix          string
 	testDir            string
+	extraTests         map[string]string
 	minCoverage        float64
 	tightnessEnabled   bool
 	tightnessTolerance float64
@@ -25,7 +26,9 @@ type checkPackageCtx struct {
 
 func (r *runner) checkPackage(pkg string, ctx checkPackageCtx) checkResult {
 	relPkg := gocover.RelPkg(pkg, ctx.module)
-	testPaths := gocover.BuildTestPaths(pkg, relPkg, ctx.srcPrefix, ctx.testDir)
+	testPaths := gocover.BuildTestPaths(
+		pkg, relPkg, ctx.srcPrefix, ctx.testDir, ctx.extraTests,
+	)
 	required, err := findRequirement(relPkg, ctx.minCoverage)
 	if err != nil {
 		return thresholdFailedResult(relPkg, err)
