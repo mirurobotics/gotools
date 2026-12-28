@@ -53,12 +53,14 @@ func AssertRowsOnce(t testing.TB, out string, pkgs ...string) {
 	}
 }
 
+type filePath = string
+
 // WriteTestModule chdirs into a temp module whose mypkg holds lib and test.
 func WriteTestModule(t *testing.T, lib, test string) {
 	t.Helper()
 	tmp := MakePkgDirs(t, "mypkg")
 	pkg := filepath.Join(tmp, "mypkg")
-	files := map[string]string{
+	files := map[filePath]string{
 		filepath.Join(tmp, "go.mod"):      "module testmod\n\ngo 1.23\n",
 		filepath.Join(pkg, "lib.go"):      lib,
 		filepath.Join(pkg, "lib_test.go"): test,

@@ -27,8 +27,10 @@ func TestingHandleSelectors(file *ast.File, methods ...string) []*ast.SelectorEx
 // TestingPkgName returns the local name of the testing import, or "".
 func TestingPkgName(file *ast.File) string { return PkgImportName(file, "testing") }
 
-func selectorHandleNames(file *ast.File, pkg string) map[string]bool {
-	names := make(map[string]bool)
+type handleName = string
+
+func selectorHandleNames(file *ast.File, pkg string) map[handleName]bool {
+	names := make(map[handleName]bool)
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.StructType:
@@ -41,7 +43,7 @@ func selectorHandleNames(file *ast.File, pkg string) map[string]bool {
 	return names
 }
 
-func addHandleNames(names map[string]bool, fields *ast.FieldList, pkg string) {
+func addHandleNames(names map[handleName]bool, fields *ast.FieldList, pkg string) {
 	for _, field := range fields.List {
 		if !IsTestingHandle(field.Type, pkg) {
 			continue
@@ -53,7 +55,8 @@ func addHandleNames(names map[string]bool, fields *ast.FieldList, pkg string) {
 }
 
 func isHandleMethod(
-	sel *ast.SelectorExpr, pkg string, selectorNames map[string]bool, methods []string,
+	sel *ast.SelectorExpr, pkg string,
+	selectorNames map[handleName]bool, methods []string,
 ) bool {
 	base := BaseIdent(sel.X)
 	if base == nil || !slices.Contains(methods, sel.Sel.Name) {

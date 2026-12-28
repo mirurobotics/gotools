@@ -94,7 +94,7 @@ func trimChunk(chunk []byte) []byte {
 	return chunk
 }
 
-func (m *model) violations(fnc *fn, order []int, below map[int]bool) []string {
+func (m *model) violations(fnc *fn, order []int, below map[declIdx]bool) []string {
 	checks := []func(*fn) string{m.stepdown, m.rankOrder, m.belowType, m.grouped}
 	if fnc.exempt {
 		checks = checks[2:]

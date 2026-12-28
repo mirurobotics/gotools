@@ -15,6 +15,11 @@ import (
 // MinFieldAsserts is how many distinct fields asserted on one value trigger a report.
 const MinFieldAsserts = 3
 
+type (
+	baseExpr  = string
+	fieldName = string
+)
+
 // Check reports runs of testify asserts that compare one value field by field.
 func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diagnostic {
 	if !analysis.IsTestFile(filename) {
@@ -47,8 +52,8 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 	return chk.diags
 }
 
-func testifyNames(file *ast.File) map[string]bool {
-	names := make(map[string]bool)
+func testifyNames(file *ast.File) map[analysis.PkgName]bool {
+	names := make(map[analysis.PkgName]bool)
 	for _, imp := range file.Imports {
 		if isTestifyPath(analysis.ImportPath(imp)) {
 			names[analysis.ImportName(imp)] = true
@@ -62,8 +67,8 @@ func isTestifyPath(importPath string) bool {
 	return importPath == prefix+"assert" || importPath == prefix+"require"
 }
 
-func importNames(file *ast.File) map[string]bool {
-	names := make(map[string]bool)
+func importNames(file *ast.File) map[analysis.PkgName]bool {
+	names := make(map[analysis.PkgName]bool)
 	for _, imp := range file.Imports {
 		names[analysis.ImportName(imp)] = true
 		if imp.Name == nil {
@@ -78,22 +83,22 @@ type fieldGroup struct {
 	root   *ast.Ident
 	deps   map[any]bool
 	calls  []*ast.CallExpr
-	fields map[string]bool
+	fields map[fieldName]bool
 }
 
 type checker struct {
 	fset     *token.FileSet
 	filename string
 	f        *ast.File
-	testify  map[string]bool
-	imports  map[string]bool
+	testify  map[analysis.PkgName]bool
+	imports  map[analysis.PkgName]bool
 	results  map[*ast.Field]bool
 	diags    []analysis.Diagnostic
 }
 
 func (c *checker) checkStmts(stmts []ast.Stmt) {
 	var groups []*fieldGroup
-	open := make(map[string]*fieldGroup)
+	open := make(map[baseExpr]*fieldGroup)
 	for _, stmt := range stmts {
 		assertion := c.testifyCall(stmt)
 		sel := c.fieldArg(assertion)
@@ -107,7 +112,7 @@ func (c *checker) checkStmts(stmts []ast.Stmt) {
 		if group == nil || !maps.Equal(group.deps, deps) {
 			group = &fieldGroup{
 				base: base, root: rootIdent(sel.X), deps: deps,
-				calls: nil, fields: map[string]bool{},
+				calls: nil, fields: map[fieldName]bool{},
 			}
 			open[base] = group
 			groups = append(groups, group)

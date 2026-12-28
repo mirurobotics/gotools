@@ -6,6 +6,13 @@ import (
 	"go/token"
 )
 
+type (
+	FuncName = string
+	Line     = int
+	PkgName  = string
+	TypeName = string
+)
+
 // Diagnostic represents a single lint violation.
 type Diagnostic struct {
 	File    string

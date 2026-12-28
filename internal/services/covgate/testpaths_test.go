@@ -19,7 +19,7 @@ func TestCheckPackage_TestPaths(t *testing.T) {
 	//nolint:exhaustruct // test uses partial initialization
 	ctx := checkPackageCtx{
 		module: modName, srcPrefix: "internal", testDir: "tests", minCoverage: 80,
-		extraTests: map[string]string{pkgRel: "./tests/shared/..."},
+		extraTests: gocover.ExtraTests{pkgRel: "./tests/shared/..."},
 	}
 	if res := run.checkPackage(pkgName, ctx); !res.passed {
 		t.Errorf("expected pass: %s", res.output)

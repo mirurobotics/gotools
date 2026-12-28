@@ -3,6 +3,8 @@ package funcorder
 import (
 	"strings"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/services/lint/linter/linttest"
 )
 
 func TestCheck_TuckedTypeBelowItsUser(t *testing.T) {
@@ -97,7 +99,7 @@ func (obj) ID() {}
 }
 
 func TestCheck_TuckedTypesPlaced(t *testing.T) {
-	cases := map[string]string{
+	cases := map[linttest.CaseName]string{
 		"above its user": `package p
 
 type obj struct{}

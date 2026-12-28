@@ -16,6 +16,11 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/cmdutil"
 )
 
+type (
+	RelPkgPath = string
+	ExtraTests = map[RelPkgPath]string
+)
+
 // RelPkg computes a module-relative package path.
 func RelPkg(pkg, module string) string {
 	rel := strings.TrimPrefix(pkg, module+"/")
@@ -125,7 +130,7 @@ func LookupThreshold(pkgDir string) (float64, error) {
 
 // BuildTestPaths returns the test package paths for a source package.
 func BuildTestPaths(
-	pkg, relPkg, srcPrefix, testDir string, extraTests map[string]string,
+	pkg, relPkg, srcPrefix, testDir string, extraTests ExtraTests,
 ) []string {
 	paths := []string{pkg}
 	if extra, ok := extraTests[relPkg]; ok {

@@ -25,7 +25,7 @@ type fn struct {
 func build(file *ast.File) *model {
 	graph := &model{
 		fns:        make([]*fn, len(file.Decls)),
-		typeDecl:   map[string]int{},
+		typeDecl:   map[analysis.TypeName]int{},
 		initVars:   nil,
 		plain:      nil,
 		typeOwner:  nil,
@@ -34,7 +34,7 @@ func build(file *ast.File) *model {
 		opener:     nil,
 		decls:      file.Decls,
 	}
-	byName := map[string]int{}
+	byName := map[qualName]int{}
 	for i, decl := range file.Decls {
 		graph.addDecl(i, decl, byName)
 	}
@@ -57,7 +57,7 @@ func build(file *ast.File) *model {
 	return graph
 }
 
-func callees(fnc *fn, byName map[string]int) []int {
+func callees(fnc *fn, byName map[qualName]int) []int {
 	if fnc.decl.Body == nil {
 		return nil
 	}
@@ -113,17 +113,17 @@ func refIdents(
 
 type model struct {
 	fns        []*fn
-	typeDecl   map[string]int
-	initVars   map[int]bool
-	plain      map[int][]int
-	typeOwner  map[int]int
-	typeBlocks map[int][]int
-	tucked     map[int][]int
-	opener     map[int]int
+	typeDecl   map[analysis.TypeName]int
+	initVars   map[declIdx]bool
+	plain      map[declIdx][]int
+	typeOwner  map[declIdx]int
+	typeBlocks map[declIdx][]int
+	tucked     map[declIdx][]int
+	opener     map[declIdx]int
 	decls      []ast.Decl
 }
 
-func (m *model) addDecl(i int, decl ast.Decl, byName map[string]int) {
+func (m *model) addDecl(i int, decl ast.Decl, byName map[qualName]int) {
 	switch decl := decl.(type) {
 	case *ast.GenDecl:
 		for _, name := range typeNames(decl) {
@@ -141,10 +141,10 @@ func (m *model) addDecl(i int, decl ast.Decl, byName map[string]int) {
 func (m *model) markComponents() {
 	scc := &tarjan{
 		fns:     m.fns,
-		index:   map[int]int{},
-		low:     map[int]int{},
+		index:   map[declIdx]int{},
+		low:     map[declIdx]int{},
 		stack:   nil,
-		onStack: map[int]bool{},
+		onStack: map[declIdx]bool{},
 	}
 	for _, fnc := range m.funcs() {
 		if _, seen := scc.index[fnc.idx]; !seen {
@@ -166,8 +166,8 @@ func (m *model) linkCallees(fnc *fn) {
 	}
 }
 
-func (m *model) cycleOpeners() map[int]int {
-	opener := map[int]int{}
+func (m *model) cycleOpeners() map[declIdx]int {
+	opener := map[declIdx]int{}
 	for _, fnc := range m.funcs() {
 		_, seen := opener[fnc.comp]
 		switch {
@@ -191,8 +191,8 @@ func (m *model) funcs() []*fn {
 	return out
 }
 
-func (m *model) initVarDecls() map[int]bool {
-	initVars := map[int]bool{}
+func (m *model) initVarDecls() map[declIdx]bool {
+	initVars := map[declIdx]bool{}
 	for i, decl := range m.decls {
 		if genDecl, ok := decl.(*ast.GenDecl); ok && hasInitializer(genDecl) {
 			initVars[i] = true
@@ -284,12 +284,17 @@ func hasInitializer(decl *ast.GenDecl) bool {
 	})
 }
 
+type (
+	declIdx  = int
+	qualName = string
+)
+
 type tarjan struct {
 	fns     []*fn
-	index   map[int]int
-	low     map[int]int
+	index   map[declIdx]int
+	low     map[declIdx]int
 	stack   []int
-	onStack map[int]bool
+	onStack map[declIdx]bool
 }
 
 func (t *tarjan) visit(i int) {

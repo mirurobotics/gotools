@@ -1,10 +1,14 @@
 package funcorder
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/mirurobotics/gotools/internal/services/lint/linter/analysis"
+)
 
 type arrangement struct {
 	decls []int
-	below map[int]bool
+	below map[declIdx]bool
 }
 
 func (m *model) order() arrangement {
@@ -19,10 +23,10 @@ func (m *model) arrange(settled bool) arrangement {
 	units := m.units(settled)
 	lay := &layout{
 		m:      m,
-		unit:   map[int][]int{},
-		unitOf: map[int]int{},
-		done:   map[int]bool{},
-		below:  map[int]bool{},
+		unit:   map[declIdx][]int{},
+		unitOf: map[declIdx]int{},
+		done:   map[declIdx]bool{},
+		below:  map[declIdx]bool{},
 		trees:  nil,
 	}
 	keys := make([]int, len(units))
@@ -45,7 +49,7 @@ func (m *model) units(settled bool) [][]int {
 	owner := m.attach(settled)
 	blocks := attached(owner)
 	var units [][]int
-	group := map[string]int{}
+	group := map[analysis.TypeName]int{}
 	for i, fnc := range m.fns {
 		_, owned := owner[i]
 		_, plain := m.plain[i]
@@ -74,7 +78,7 @@ func (m *model) keepsInitOrder(order []int) bool {
 	return slices.IsSorted(vars)
 }
 
-func (m *model) unitReady(unit []int, done map[int]bool) bool {
+func (m *model) unitReady(unit []int, done map[declIdx]bool) bool {
 	fnc := m.unitFunc(unit)
 	if fnc == nil || fnc.recv == "" {
 		return m.ready(fnc, done)
@@ -85,7 +89,7 @@ func (m *model) unitReady(unit []int, done map[int]bool) bool {
 
 func (m *model) unitFunc(unit []int) *fn { return m.fns[unit[len(unit)-1]] }
 
-func (m *model) ready(fnc *fn, done map[int]bool) bool {
+func (m *model) ready(fnc *fn, done map[declIdx]bool) bool {
 	if fnc == nil || fnc.exempt {
 		return true
 	}
@@ -119,10 +123,10 @@ func mustPrecede(fnc, other *fn) bool {
 
 type layout struct {
 	m      *model
-	unit   map[int][]int
-	unitOf map[int]int
-	done   map[int]bool
-	below  map[int]bool
+	unit   map[declIdx][]int
+	unitOf map[declIdx]int
+	done   map[declIdx]bool
+	below  map[declIdx]bool
 	trees  [][]int
 }
 

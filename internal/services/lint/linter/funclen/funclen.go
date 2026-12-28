@@ -81,9 +81,9 @@ func countLines(fset *token.FileSet, body *ast.BlockStmt, allLines [][]byte) int
 	return count
 }
 
-func literalTailLines(fset *token.FileSet, body *ast.BlockStmt) map[int]bool {
-	skip := make(map[int]bool)
-	codeStarts := make(map[int]bool)
+func literalTailLines(fset *token.FileSet, body *ast.BlockStmt) map[analysis.Line]bool {
+	skip := make(map[analysis.Line]bool)
+	codeStarts := make(map[analysis.Line]bool)
 	var closingLines []int
 	ast.Inspect(body, func(node ast.Node) bool {
 		switch node.(type) {

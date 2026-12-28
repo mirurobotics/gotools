@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/lint/linter"
+	"github.com/mirurobotics/gotools/internal/services/lint/linter/linttest"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -58,7 +59,7 @@ func TestRunLint_CustomLinterFails(t *testing.T) {
 	writeFile(t, "foo/foo.go", collapsible)
 	unknownRule := customLinterOpts("foo")
 	unknownRule.Rule = "nonexistent"
-	for name, opts := range map[string]LintOpts{
+	for name, opts := range map[linttest.CaseName]LintOpts{
 		"violations":   customLinterOpts("foo"),
 		"missing path": customLinterOpts("missing"),
 		"unknown rule": unknownRule,

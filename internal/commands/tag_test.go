@@ -24,7 +24,7 @@ func TestNewTagCommand_Metadata(t *testing.T) {
 func TestNewTagCommand_Subcommands(t *testing.T) {
 	cmd := NewTagCommand()
 
-	want := map[string]bool{"previous": false, "latest": false, "current": false}
+	want := map[cmdName]bool{"previous": false, "latest": false, "current": false}
 
 	for _, sub := range cmd.Commands() {
 		name := sub.Name()

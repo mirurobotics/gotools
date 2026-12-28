@@ -39,7 +39,7 @@ func TestExampleOutputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := ExampleOutputs("foo_test.go", file)
-	want := map[string]bool{
+	want := map[commentText]bool{
 		"Output: not in a function\n": false,
 		"x := 1\n":                    false,
 		"Output:\n1\n":                true,

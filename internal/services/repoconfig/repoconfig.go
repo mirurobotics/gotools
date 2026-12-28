@@ -7,15 +7,23 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/mirurobotics/gotools/internal/services/gocover"
+
 	"go.yaml.in/yaml/v3"
 )
 
 const FileName = "gotools.yaml"
 
+type (
+	CmdPath    = string
+	FlagName   = string
+	FlagValues = map[FlagName]string
+)
+
 type Config struct {
-	Sections    map[string]map[string]string
+	Sections    map[CmdPath]FlagValues
 	MinCoverage float64
-	ExtraTests  map[string]string
+	ExtraTests  gocover.ExtraTests
 }
 
 func Load(dir string) (Config, error) {
@@ -30,9 +38,9 @@ func Load(dir string) (Config, error) {
 
 func parse(path string, data []byte) (Config, error) {
 	var raw struct {
-		MinCoverage float64                       `yaml:"min_coverage"`
-		ExtraTests  map[string]string             `yaml:"extra_tests"`
-		Sections    map[string]map[string]*string `yaml:",inline"`
+		MinCoverage float64                          `yaml:"min_coverage"`
+		ExtraTests  gocover.ExtraTests               `yaml:"extra_tests"`
+		Sections    map[CmdPath]map[FlagName]*string `yaml:",inline"`
 	}
 	raw.MinCoverage = lowestMinCoverage
 	if err := yaml.Unmarshal(data, &raw); err != nil {
@@ -44,7 +52,7 @@ func parse(path string, data []byte) (Config, error) {
 	if err := validateExtraTests(raw.ExtraTests); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
-	sections := make(map[string]map[string]string, len(raw.Sections))
+	sections := make(map[CmdPath]FlagValues, len(raw.Sections))
 	for name, values := range raw.Sections {
 		section, err := toSection(path, name, values)
 		if err != nil {
@@ -59,10 +67,8 @@ func parse(path string, data []byte) (Config, error) {
 	}, nil
 }
 
-func toSection(
-	path, section string, values map[string]*string,
-) (map[string]string, error) {
-	out := make(map[string]string, len(values))
+func toSection(path, section string, values map[FlagName]*string) (FlagValues, error) {
+	out := make(FlagValues, len(values))
 	for name, value := range values {
 		if value == nil {
 			return nil, fmt.Errorf("%s: %s.%s: missing value", path, section, name)

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -24,7 +25,7 @@ func TestNewCovgateCommand_Metadata(t *testing.T) {
 }
 
 func TestNewCovgateCommand_Flags(t *testing.T) {
-	assertFlagTypes(t, NewCovgateCommand().Flags(), map[string]string{
+	assertFlagTypes(t, NewCovgateCommand().Flags(), flagTypes{
 		"packages":   "string",
 		"src-prefix": "string",
 		"test-dir":   "string",
@@ -33,10 +34,10 @@ func TestNewCovgateCommand_Flags(t *testing.T) {
 
 func TestNewCovgateCommand_FlagDefaults(t *testing.T) {
 	flags := NewCovgateCommand().Flags()
-	assertStringDefaults(t, flags, map[string]string{
+	assertStringDefaults(t, flags, repoconfig.FlagValues{
 		"packages": "./...", "src-prefix": "pkg", "test-dir": "",
 	})
-	assertFloatDefaults(t, flags, map[string]float64{"tightness-tolerance": 0.5})
+	assertFloatDefaults(t, flags, flagFloats{"tightness-tolerance": 0.5})
 }
 
 func TestNewCovgateCommand_AppliesMinCoverage(t *testing.T) {

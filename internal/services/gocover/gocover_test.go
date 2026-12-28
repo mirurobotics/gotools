@@ -136,7 +136,7 @@ func TestBuildTestPaths(t *testing.T) {
 		relPkg    string
 		srcPrefix string
 		tDir      string
-		extra     map[string]string
+		extra     ExtraTests
 		wantLen   int
 	}{
 		{"no test dir", "mod/pkg/errs", "pkg/errs", "pkg", "", nil, 1},
@@ -145,12 +145,12 @@ func TestBuildTestPaths(t *testing.T) {
 		{"test dir missing", "mod/pkg/foo", "pkg/foo", "pkg", dir + "/tests", nil, 1},
 		{
 			"extra tests of another package", "mod/pkg/foo", "pkg/foo", "pkg", "",
-			map[string]string{"pkg/errs": "./tests/..."},
+			ExtraTests{"pkg/errs": "./tests/..."},
 			1,
 		},
 		{
 			"extra and mirrored tests", "mod/pkg/errs", "pkg/errs", "pkg", dir + "/tests",
-			map[string]string{"pkg/errs": "./tests/..."},
+			ExtraTests{"pkg/errs": "./tests/..."},
 			3,
 		},
 	}

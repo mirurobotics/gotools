@@ -3,6 +3,8 @@ package commands
 import (
 	"bytes"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 )
 
 func TestNewCoverageCommand_Metadata(t *testing.T) {
@@ -20,7 +22,7 @@ func TestNewCoverageCommand_Metadata(t *testing.T) {
 }
 
 func TestNewCoverageCommand_Flags(t *testing.T) {
-	assertFlagTypes(t, NewCoverageCommand().Flags(), map[string]string{
+	assertFlagTypes(t, NewCoverageCommand().Flags(), flagTypes{
 		"src-prefix": "string", "test-prefix": "string", "no-html": "bool",
 	})
 }
@@ -28,8 +30,8 @@ func TestNewCoverageCommand_Flags(t *testing.T) {
 func TestNewCoverageCommand_FlagDefaults(t *testing.T) {
 	flags := NewCoverageCommand().Flags()
 	assertStringDefaults(t, flags,
-		map[string]string{"src-prefix": "pkg", "test-prefix": "tests"})
-	assertBoolDefaults(t, flags, map[string]bool{"no-html": false})
+		repoconfig.FlagValues{"src-prefix": "pkg", "test-prefix": "tests"})
+	assertBoolDefaults(t, flags, flagBools{"no-html": false})
 }
 
 func TestNewCoverageCommand_AcceptsMaxOneArg(t *testing.T) {

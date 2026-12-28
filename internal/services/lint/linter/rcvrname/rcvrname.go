@@ -12,7 +12,7 @@ import (
 func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diagnostic {
 	var diags []analysis.Diagnostic
 
-	firstRecv := map[string]string{}
+	firstRecv := map[analysis.TypeName]string{}
 
 	for _, decl := range file.Decls {
 		funcDecl, ok := decl.(*ast.FuncDecl)

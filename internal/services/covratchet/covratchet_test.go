@@ -83,7 +83,9 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 }
 
 func TestRatchetPackage_New(t *testing.T) {
-	for relPkg, coverage := range map[string]float64{"at-min": 80, "above-min": 85} {
+	for relPkg, coverage := range map[gocover.RelPkgPath]float64{
+		"at-min": 80, "above-min": 85,
+	} {
 		path := filepath.Join(testutil.MakePkgDir(t, relPkg), ".covgate")
 		//nolint:exhaustruct // test uses partial initialization
 		run := runner{measure: fakeMeasure(coverage)}
@@ -102,6 +104,8 @@ func TestRatchetPackage_New(t *testing.T) {
 	}
 }
 
+type resultRow = string
+
 func TestRatchetPackage_New_Skip(t *testing.T) {
 	const (
 		belowMin = "SKIP           \u2014     79.9%  " +
@@ -109,7 +113,7 @@ func TestRatchetPackage_New_Skip(t *testing.T) {
 		noStatements = "SKIP           \u2014         \u2014  " +
 			"internal/foo (no statements)\n"
 	)
-	for want, measured := range map[string]gocover.Measurement{
+	for want, measured := range map[resultRow]gocover.Measurement{
 		belowMin:     {Coverage: 79.9, HasStatements: true, Output: nil},
 		noStatements: {Coverage: 0, HasStatements: false, Output: nil},
 	} {
