@@ -15,7 +15,7 @@ const (
 
 // Check flags expressions that wrap at a binary operator or selector dot.
 func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diagnostic {
-	lines := map[int]int{}
+	lines := map[analysis.Line]int{}
 	concat := map[*ast.BinaryExpr]bool{}
 	typeParams := map[*ast.FieldList]bool{}
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -75,7 +75,7 @@ func breaks(fset *token.FileSet, a, b token.Pos) bool {
 	return fset.Position(a).Line != fset.Position(b).Line
 }
 
-func flag(fset *token.FileSet, lines map[int]int, start, brk token.Pos) {
+func flag(fset *token.FileSet, lines map[analysis.Line]int, start, brk token.Pos) {
 	line := fset.Position(brk).Line
 	from := fset.Position(start).Line
 	if prev, ok := lines[line]; !ok || from < prev {
@@ -87,7 +87,7 @@ func diagnostics(
 	fset *token.FileSet,
 	file *ast.File,
 	filename string,
-	lines map[int]int,
+	lines map[analysis.Line]int,
 ) []analysis.Diagnostic {
 	diags := make([]analysis.Diagnostic, 0, len(lines))
 	for line, start := range lines {

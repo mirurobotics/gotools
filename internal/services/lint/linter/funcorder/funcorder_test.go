@@ -9,7 +9,7 @@ import (
 )
 
 func TestCheck_Ordered(t *testing.T) {
-	cases := map[string]string{
+	cases := map[linttest.CaseName]string{
 		"stepdown": `package p
 
 func Run() { a(); b() }

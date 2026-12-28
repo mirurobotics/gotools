@@ -18,7 +18,7 @@ type checkPackageCtx struct {
 	module             string
 	srcPrefix          string
 	testDir            string
-	extraTests         map[string]string
+	extraTests         gocover.ExtraTests
 	minCoverage        float64
 	tightnessEnabled   bool
 	tightnessTolerance float64

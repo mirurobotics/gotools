@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -26,7 +27,7 @@ func TestNewCovratchetCommand_Metadata(t *testing.T) {
 }
 
 func TestNewCovratchetCommand_Flags(t *testing.T) {
-	assertFlagTypes(t, NewCovratchetCommand().Flags(), map[string]string{
+	assertFlagTypes(t, NewCovratchetCommand().Flags(), flagTypes{
 		"packages":   "string",
 		"src-prefix": "string",
 		"test-dir":   "string",
@@ -35,7 +36,7 @@ func TestNewCovratchetCommand_Flags(t *testing.T) {
 
 func TestNewCovratchetCommand_FlagDefaults(t *testing.T) {
 	flags := NewCovratchetCommand().Flags()
-	assertStringDefaults(t, flags, map[string]string{
+	assertStringDefaults(t, flags, repoconfig.FlagValues{
 		"packages": "./...", "src-prefix": "pkg", "test-dir": "",
 	})
 }

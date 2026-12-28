@@ -10,6 +10,8 @@ import (
 	"github.com/mirurobotics/gotools/internal/services/lint/linter/analysis"
 )
 
+type CaseName = string
+
 type ParsedFile struct {
 	Fset *token.FileSet
 	File *ast.File

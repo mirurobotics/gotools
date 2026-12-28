@@ -11,8 +11,10 @@ import (
 
 type use struct{ user, at, depth int }
 
-func (m *model) typeUsers(withMethods bool) map[int][]int {
-	byType := map[int][]int{}
+type orderPos = int
+
+func (m *model) typeUsers(withMethods bool) map[declIdx][]int {
+	byType := map[declIdx][]int{}
 	for typeIdx, decl := range m.decls {
 		spec := soloTypeSpec(decl)
 		isMethod := func(fnc *fn) bool {
@@ -35,7 +37,7 @@ func (m *model) typeUsers(withMethods bool) map[int][]int {
 
 func (m *model) isConst(i int) bool { return m.declTok(i) == token.CONST }
 
-func (m *model) typeViolation(typeIdx int, uses map[int]use) string {
+func (m *model) typeViolation(typeIdx int, uses map[declIdx]use) string {
 	if !m.isNearUser(typeIdx, uses) {
 		return m.userMessage(typeIdx, uses[typeIdx])
 	}
@@ -45,7 +47,7 @@ func (m *model) typeViolation(typeIdx int, uses map[int]use) string {
 	return ""
 }
 
-func (m *model) isNearUser(typeIdx int, uses map[int]use) bool {
+func (m *model) isNearUser(typeIdx int, uses map[declIdx]use) bool {
 	usage := uses[typeIdx]
 	isAbove := func(i int) bool {
 		owner := m.plainOf(i)
@@ -128,13 +130,13 @@ func (m *model) declName(i int) string {
 }
 
 func (m *model) placeTypes(units [][]int, out []int) []int {
-	pos := make(map[int]int, len(out))
+	pos := make(map[declIdx]int, len(out))
 	for outPos, i := range out {
 		pos[i] = outPos
 	}
 	uses := m.firstUses(units, func(i int) int { return pos[i] })
 	deepest := func(a, b int) int { return headKey(uses, a).compare(headKey(uses, b)) }
-	above := map[int][]int{}
+	above := map[orderPos][]int{}
 	for _, idx := range slices.SortedFunc(maps.Keys(uses), deepest) {
 		above[uses[idx].at] = append(above[uses[idx].at], m.plainHead(idx)...)
 	}
@@ -145,9 +147,9 @@ func (m *model) placeTypes(units [][]int, out []int) []int {
 	return placed
 }
 
-func (m *model) firstUses(units [][]int, pos func(int) int) map[int]use {
+func (m *model) firstUses(units [][]int, pos func(int) int) map[declIdx]use {
 	start := unitStarts(units, pos)
-	uses := map[int]use{}
+	uses := map[declIdx]use{}
 	var useOf func(typeIdx int) use
 	useOf = func(typeIdx int) use {
 		if usage, ok := uses[typeIdx]; ok {
@@ -171,7 +173,7 @@ func (m *model) firstUses(units [][]int, pos func(int) int) map[int]use {
 	return uses
 }
 
-func (m *model) userKey(i int, start map[int]int, useOf func(int) use) emitKey {
+func (m *model) userKey(i int, start map[declIdx]int, useOf func(int) use) emitKey {
 	owner := m.plainOf(i)
 	if owner < 0 {
 		return emitKey{at: start[i], unheaded: 1, depth: 0, owner: 0, slot: 0}
@@ -241,14 +243,14 @@ func refersTo(node ast.Node, spec *ast.TypeSpec) bool {
 	return found
 }
 
-func headKey(uses map[int]use, typeIdx int) emitKey {
+func headKey(uses map[declIdx]use, typeIdx int) emitKey {
 	return emitKey{
 		at: 0, unheaded: 0, depth: uses[typeIdx].depth, owner: typeIdx, slot: 0,
 	}
 }
 
-func unitStarts(units [][]int, pos func(int) int) map[int]int {
-	start := map[int]int{}
+func unitStarts(units [][]int, pos func(int) int) map[declIdx]int {
+	start := map[declIdx]int{}
 	byPos := func(a, b int) int { return pos(a) - pos(b) }
 	for _, unit := range units {
 		outPos := pos(slices.MinFunc(unit, byPos))

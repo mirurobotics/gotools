@@ -32,6 +32,8 @@ var _ = os.Args
 var _ = strings.ToUpper
 `
 
+type commentText = string
+
 func TestCgoPreambles(t *testing.T) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "foo.go", cgoSrc, parser.ParseComments)
@@ -39,7 +41,7 @@ func TestCgoPreambles(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := CgoPreambles(file)
-	want := map[string]bool{
+	want := map[commentText]bool{
 		"single preamble\n":                  true,
 		"grouped doc, not a preamble\n":      false,
 		"spec preamble\n":                    true,

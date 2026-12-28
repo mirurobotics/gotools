@@ -7,14 +7,14 @@ import (
 	"slices"
 )
 
-func (m *model) attachToTypes() map[int]int {
-	a := m.newAttacher(map[int]int{})
+func (m *model) attachToTypes() map[declIdx]int {
+	a := m.newAttacher(map[declIdx]int{})
 	a.claimHeads()
 	a.claimTypeConsts()
 	return a.owner
 }
 
-func (m *model) attach(settled bool) map[int]int {
+func (m *model) attach(settled bool) map[declIdx]int {
 	a := m.newAttacher(maps.Clone(m.typeOwner))
 	if settled {
 		a.releaseInitVars()
@@ -23,7 +23,7 @@ func (m *model) attach(settled bool) map[int]int {
 	return a.owner
 }
 
-func (m *model) newAttacher(owner map[int]int) *attacher {
+func (m *model) newAttacher(owner map[declIdx]int) *attacher {
 	return &attacher{
 		m:     m,
 		owner: owner,
@@ -40,7 +40,7 @@ func (m *model) declTok(i int) token.Token {
 
 type attacher struct {
 	m     *model
-	owner map[int]int
+	owner map[declIdx]int
 	first int
 }
 
@@ -100,7 +100,7 @@ func (a *attacher) looseConst(typeIdx int) func(int) bool {
 	isConst := a.typeConst(typeIdx, false)
 	return func(i int) bool {
 		isHeader := i < a.first && !a.isPlainUser(i)
-		return isConst(i) && !isHeader && !a.leadsTo(i, typeIdx, map[int]bool{})
+		return isConst(i) && !isHeader && !a.leadsTo(i, typeIdx, map[declIdx]bool{})
 	}
 }
 
@@ -121,7 +121,7 @@ func (a *attacher) isPlainUser(i int) bool {
 	return false
 }
 
-func (a *attacher) leadsTo(i, typeIdx int, seen map[int]bool) bool {
+func (a *attacher) leadsTo(i, typeIdx int, seen map[declIdx]bool) bool {
 	for userType, users := range a.m.plain {
 		if seen[userType] || !slices.Contains(users, i) {
 			continue
@@ -134,7 +134,7 @@ func (a *attacher) leadsTo(i, typeIdx int, seen map[int]bool) bool {
 	return false
 }
 
-func (a *attacher) headLeadsTo(owner, typeIdx int, seen map[int]bool) bool {
+func (a *attacher) headLeadsTo(owner, typeIdx int, seen map[declIdx]bool) bool {
 	for i, got := range a.owner {
 		if got == owner && a.leadsTo(i, typeIdx, seen) {
 			return true
@@ -189,13 +189,13 @@ func (a *attacher) isFree(i int) bool {
 	return !owned
 }
 
-func owns(owner map[int]int, ownerIdx, i int) bool {
+func owns(owner map[declIdx]int, ownerIdx, i int) bool {
 	got, ok := owner[i]
 	return ok && got == ownerIdx
 }
 
-func attached(owner map[int]int) map[int][]int {
-	blocks := map[int][]int{}
+func attached(owner map[declIdx]int) map[declIdx][]int {
+	blocks := map[declIdx][]int{}
 	for _, i := range slices.Sorted(maps.Keys(owner)) {
 		blocks[owner[i]] = append(blocks[owner[i]], i)
 	}

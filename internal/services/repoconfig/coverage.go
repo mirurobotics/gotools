@@ -3,6 +3,8 @@ package repoconfig
 import (
 	"fmt"
 	"strings"
+
+	"github.com/mirurobotics/gotools/internal/services/gocover"
 )
 
 const lowestMinCoverage = 80.0
@@ -17,7 +19,7 @@ func validateMinCoverage(percent float64) error {
 	return nil
 }
 
-func validateExtraTests(extraTests map[string]string) error {
+func validateExtraTests(extraTests gocover.ExtraTests) error {
 	for pkg, path := range extraTests {
 		if !strings.HasPrefix(path, "./") {
 			return fmt.Errorf("extra_tests.%s: %q does not start with ./", pkg, path)

@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 	"github.com/mirurobotics/gotools/internal/testutil"
 )
 
@@ -23,7 +24,7 @@ func TestNewCheckCommand_Metadata(t *testing.T) {
 }
 
 func TestNewCheckCommand_Flags(t *testing.T) {
-	want := map[string]string{"path": "string", "fix": "bool"}
+	want := flagTypes{"path": "string", "fix": "bool"}
 	for name := range linterIntDefaults() {
 		want[name] = "int"
 	}
@@ -49,8 +50,8 @@ func TestNewCheckCommand_Help(t *testing.T) {
 func TestNewCheckCommand_FlagDefaults(t *testing.T) {
 	flags := NewCheckCommand().Flags()
 	assertStringDefaults(t, flags,
-		map[string]string{"path": ".", "exclude": "", "rule": ""})
-	assertBoolDefaults(t, flags, map[string]bool{"fix": false})
+		repoconfig.FlagValues{"path": ".", "exclude": "", "rule": ""})
+	assertBoolDefaults(t, flags, flagBools{"fix": false})
 	assertIntDefaults(t, flags, linterIntDefaults())
 }
 

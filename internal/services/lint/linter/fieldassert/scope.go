@@ -13,7 +13,7 @@ type assertCall struct {
 	args []ast.Expr
 }
 
-func (c *checker) closeUsed(open map[string]*fieldGroup, stmt ast.Stmt) {
+func (c *checker) closeUsed(open map[baseExpr]*fieldGroup, stmt ast.Stmt) {
 	used := c.usedKeys(stmt)
 	maps.DeleteFunc(open, func(_ string, group *fieldGroup) bool {
 		for key := range group.deps {

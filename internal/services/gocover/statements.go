@@ -30,14 +30,16 @@ func countStatements(coverFile, pkg string) (statements, error) {
 	return counted, nil
 }
 
-func listHandWrittenFiles(pkg string) (map[string]bool, error) {
+type fileName = string
+
+func listHandWrittenFiles(pkg string) (map[fileName]bool, error) {
 	const goFiles = `{{range .GoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}` +
 		`{{range .CgoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}`
 	out, err := ExecOutput(nil, "go", "list", "-f", goFiles, pkg)
 	if err != nil {
 		return nil, fmt.Errorf("go list %s: %w", pkg, err)
 	}
-	handWritten := make(map[string]bool)
+	handWritten := make(map[fileName]bool)
 	for _, file := range NonEmptyLines(out) {
 		fset := token.NewFileSet()
 		parsed, err := parser.ParseFile(fset, file, nil, parser.ParseComments)
@@ -51,7 +53,7 @@ func listHandWrittenFiles(pkg string) (map[string]bool, error) {
 	return handWritten, nil
 }
 
-func addProfiledFiles(names map[string]bool, fset *token.FileSet, file *ast.File) {
+func addProfiledFiles(names map[fileName]bool, fset *token.FileSet, file *ast.File) {
 	ast.Inspect(file, func(node ast.Node) bool {
 		var body *ast.BlockStmt
 		switch function := node.(type) {

@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/mirurobotics/gotools/internal/services/gocover"
 )
 
 func TestLoad(t *testing.T) {
-	noSections := map[string]map[string]string{}
+	noSections := map[CmdPath]FlagValues{}
 	//nolint:exhaustruct // test uses partial initialization
 	tests := []struct {
 		name    string
@@ -27,7 +29,7 @@ func TestLoad(t *testing.T) {
 				"lint:\n  fix: false\n  max-line-width: 100\n" +
 					"deps update:\n  paths: ./cmd\n",
 			),
-			want: Config{MinCoverage: 80, Sections: map[string]map[string]string{
+			want: Config{MinCoverage: 80, Sections: map[CmdPath]FlagValues{
 				"lint":        {"fix": "false", "max-line-width": "100"},
 				"deps update": {"paths": "./cmd"},
 			}},
@@ -42,7 +44,7 @@ func TestLoad(t *testing.T) {
 			setup: writeConfig("extra_tests:\n  internal/foo: ./tests/bar/...\n"),
 			want: Config{
 				Sections: noSections, MinCoverage: 80,
-				ExtraTests: map[string]string{"internal/foo": "./tests/bar/..."},
+				ExtraTests: gocover.ExtraTests{"internal/foo": "./tests/bar/..."},
 			},
 		},
 		{name: "null value", setup: writeConfig("lint:\n  paths:\n"), wantErr: true},

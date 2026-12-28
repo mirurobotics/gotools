@@ -62,8 +62,8 @@ func replacementFor(sel *ast.SelectorExpr, jsonPkg string) string {
 	return replacements()[sel.Sel.Name]
 }
 
-func replacements() map[string]string {
-	return map[string]string{
+func replacements() map[analysis.FuncName]string {
+	return map[analysis.FuncName]string{
 		"Marshal":       "jsonx.Marshal",
 		"MarshalIndent": "jsonx.Marshal with jsonx.IndentWith",
 		"Unmarshal":     "jsonx.Unmarshal",

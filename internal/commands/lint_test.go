@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/mirurobotics/gotools/internal/services/lint"
+	"github.com/mirurobotics/gotools/internal/services/repoconfig"
 
 	"github.com/spf13/cobra"
 )
@@ -82,7 +83,7 @@ func TestSharedLinterFlags_ConsistentInCheckAndLint(t *testing.T) {
 }
 
 func TestNewLintCommand_Flags(t *testing.T) {
-	want := map[string]string{
+	want := flagTypes{
 		"paths":            "string",
 		"fix":              "bool",
 		"deadcode":         "bool",
@@ -103,7 +104,7 @@ func TestNewLintCommand_Flags(t *testing.T) {
 
 func TestNewLintCommand_FlagDefaults(t *testing.T) {
 	flags := NewLintCommand().Flags()
-	assertStringDefaults(t, flags, map[string]string{
+	assertStringDefaults(t, flags, repoconfig.FlagValues{
 		"paths":            "",
 		"deadcode-exclude": "",
 		"new-from-rev":     "",
@@ -111,7 +112,7 @@ func TestNewLintCommand_FlagDefaults(t *testing.T) {
 		"exclude":          "",
 		"rule":             "",
 	})
-	assertBoolDefaults(t, flags, map[string]bool{
+	assertBoolDefaults(t, flags, flagBools{
 		"fix":         true,
 		"deadcode":    true,
 		"no-gofumpt":  false,

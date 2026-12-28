@@ -13,7 +13,7 @@ func TestExtraTestsCount(t *testing.T) {
 	const covering = "package shared\n\n" +
 		"import (\n\t\"testing\"\n\n\t\"testmod/mypkg\"\n)\n\n" +
 		"func TestF(*testing.T) { mypkg.F() }\n"
-	commands := map[string]func() *cobra.Command{
+	commands := map[cmdName]func() *cobra.Command{
 		"covgate": NewCovgateCommand, "covratchet": NewCovratchetCommand,
 	}
 	for name, newCommand := range commands {

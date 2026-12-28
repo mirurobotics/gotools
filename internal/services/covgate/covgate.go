@@ -17,7 +17,7 @@ type Opts struct {
 	Packages           string
 	SrcPrefix          string
 	TestDir            string
-	ExtraTests         map[string]string
+	ExtraTests         gocover.ExtraTests
 	MinCoverage        float64
 	TightnessEnabled   bool
 	TightnessTolerance float64
@@ -164,8 +164,8 @@ func buildWorkItems(pkgs, orphans []string) []workItem {
 
 func claimedTestDirs(
 	pkgs []string, module, testDir, srcPrefix string,
-) map[string]struct{} {
-	claimed := make(map[string]struct{}, len(pkgs))
+) map[gocover.PkgPath]struct{} {
+	claimed := make(map[gocover.PkgPath]struct{}, len(pkgs))
 	if srcPrefix == "" {
 		return claimed
 	}

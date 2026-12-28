@@ -209,9 +209,11 @@ func runGolangciTargets(opts LintOpts) lintReport {
 	return collectResults(results)
 }
 
+type goosName = string
+
 func goosTargets(raw string) []string {
 	var targets []string
-	seen := map[string]bool{runtime.GOOS: true}
+	seen := map[goosName]bool{runtime.GOOS: true}
 	for _, goos := range strings.Split(raw, ",") {
 		goos = strings.TrimSpace(goos)
 		if goos == "" || seen[goos] {

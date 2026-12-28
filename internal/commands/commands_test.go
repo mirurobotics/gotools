@@ -34,10 +34,12 @@ func TestNewRootCommand_Metadata(t *testing.T) {
 	}
 }
 
+type cmdName = string
+
 func TestNewRootCommand_Subcommands(t *testing.T) {
 	cmd := NewRootCommand()
 
-	want := map[string]bool{
+	want := map[cmdName]bool{
 		"lint":       false,
 		"check":      false,
 		"covgate":    false,
@@ -83,19 +85,21 @@ func TestApplyRepoConfig(t *testing.T) {
 		name    string
 		config  string
 		args    []string
-		want    map[string]string
+		want    repoconfig.FlagValues
 		wantErr string
 	}{
 		{
 			name: "missing file keeps defaults",
 			args: []string{"covgate"},
-			want: map[string]string{"tightness-tolerance": "0.5", "packages": "./..."},
+			want: repoconfig.FlagValues{
+				"tightness-tolerance": "0.5", "packages": "./...",
+			},
 		},
 		{
 			name:   "section sets flag defaults",
 			config: "covgate:\n  tightness-tolerance: 2\n  packages: ./cmd/...\n",
 			args:   []string{"covgate"},
-			want: map[string]string{
+			want: repoconfig.FlagValues{
 				"tightness-tolerance": "2", "packages": "./cmd/...",
 			},
 		},
@@ -103,19 +107,19 @@ func TestApplyRepoConfig(t *testing.T) {
 			name:   "command line wins",
 			config: "covgate:\n  tightness-tolerance: 2\n",
 			args:   []string{"covgate", "--tightness-tolerance", "3"},
-			want:   map[string]string{"tightness-tolerance": "3"},
+			want:   repoconfig.FlagValues{"tightness-tolerance": "3"},
 		},
 		{
 			name:   "other sections are not applied",
 			config: "lint:\n  paths: ./cmd\ncovratchet:\n  packages: ./cmd/...\n",
 			args:   []string{"covgate"},
-			want:   map[string]string{"packages": "./..."},
+			want:   repoconfig.FlagValues{"packages": "./..."},
 		},
 		{
 			name:   "nested command section is known",
 			config: "deps update: {}\n",
 			args:   []string{"deps", "update"},
-			want:   map[string]string{},
+			want:   repoconfig.FlagValues{},
 		},
 		{
 			name:    "unknown command",

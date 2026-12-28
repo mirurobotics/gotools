@@ -21,7 +21,7 @@ func TestNewDepsCommand_Metadata(t *testing.T) {
 func TestNewDepsCommand_Subcommands(t *testing.T) {
 	cmd := NewDepsCommand()
 
-	want := map[string]bool{"update": false}
+	want := map[cmdName]bool{"update": false}
 
 	for _, sub := range cmd.Commands() {
 		name := sub.Name()

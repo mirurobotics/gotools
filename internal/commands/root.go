@@ -67,7 +67,9 @@ func isCobraBuiltin(cmd *cobra.Command) bool {
 	return false
 }
 
-func validateSection(root *cobra.Command, path string, values map[string]string) error {
+func validateSection(
+	root *cobra.Command, path string, values repoconfig.FlagValues,
+) error {
 	target, _, err := root.Find(strings.Fields(path))
 	if err != nil || target == root || commandPath(target) != path {
 		return fmt.Errorf("%s: unknown command %q", repoconfig.FileName, path)
@@ -82,7 +84,7 @@ func validateSection(root *cobra.Command, path string, values map[string]string)
 	return nil
 }
 
-func applyFlagValues(cmd *cobra.Command, values map[string]string) error {
+func applyFlagValues(cmd *cobra.Command, values repoconfig.FlagValues) error {
 	flags := cmd.Flags()
 	for name, value := range values {
 		if flags.Changed(name) {

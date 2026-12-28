@@ -15,7 +15,7 @@ type Opts struct {
 	Packages    string
 	SrcPrefix   string
 	TestDir     string
-	ExtraTests  map[string]string
+	ExtraTests  gocover.ExtraTests
 	MinCoverage float64
 	Out         io.Writer
 }
@@ -35,7 +35,7 @@ type ratchetCtx struct {
 	module      string
 	srcPrefix   string
 	testDir     string
-	extraTests  map[string]string
+	extraTests  gocover.ExtraTests
 	minCoverage float64
 }
 
