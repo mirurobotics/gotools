@@ -126,6 +126,7 @@ func TestRun_ExcludeFilter_SkipFileLen(t *testing.T) {
 
 func TestRun_ExcludeFilter_PerRule(t *testing.T) {
 	panicSrc := "package foo\n\nfunc f() { panic(\"boom\") }\n"
+	mapSrc := "package foo\n\ntype index map[string]int\n"
 	tests := []struct {
 		name      string
 		src       string
@@ -136,6 +137,8 @@ func TestRun_ExcludeFilter_PerRule(t *testing.T) {
 		{"genericname excluded", "package utils\n", cfgExcluding(RuleGenericName), 0},
 		{"nopanic included", panicSrc, defaultCfg(), 1},
 		{"nopanic excluded", panicSrc, cfgExcluding(RuleNoPanic), 0},
+		{"mapkey included", mapSrc, defaultCfg(), 1},
+		{"mapkey excluded", mapSrc, cfgExcluding(RuleMapKey), 0},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

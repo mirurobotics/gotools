@@ -1,7 +1,7 @@
 min_coverage: 93
 lint:
   paths: internal
-  exclude: nofmt,bgctx,tempdir,errmsgassert,stdjson
+  exclude: nofmt,bgctx,tempdir,errmsgassert,stdjson,mapkey
   goos: windows
 covgate: &covgate
   packages: ./internal/...
