@@ -66,8 +66,10 @@ func callName(call *ast.CallExpr) string {
 	return ""
 }
 
-func banned() map[analysis.FuncName]bool {
-	return map[analysis.FuncName]bool{
+type qualName = string
+
+func banned() map[qualName]bool {
+	return map[qualName]bool{
 		"fmt.Print":   true,
 		"fmt.Println": true,
 		"fmt.Printf":  true,

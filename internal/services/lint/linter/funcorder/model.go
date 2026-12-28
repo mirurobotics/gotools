@@ -34,7 +34,7 @@ func build(file *ast.File) *model {
 		opener:     nil,
 		decls:      file.Decls,
 	}
-	byName := map[analysis.FuncName]int{}
+	byName := map[qualName]int{}
 	for i, decl := range file.Decls {
 		graph.addDecl(i, decl, byName)
 	}
@@ -57,7 +57,7 @@ func build(file *ast.File) *model {
 	return graph
 }
 
-func callees(fnc *fn, byName map[analysis.FuncName]int) []int {
+func callees(fnc *fn, byName map[qualName]int) []int {
 	if fnc.decl.Body == nil {
 		return nil
 	}
@@ -111,8 +111,6 @@ func refIdents(
 	})
 }
 
-type declIdx = int
-
 type model struct {
 	fns        []*fn
 	typeDecl   map[analysis.TypeName]int
@@ -125,7 +123,7 @@ type model struct {
 	decls      []ast.Decl
 }
 
-func (m *model) addDecl(i int, decl ast.Decl, byName map[analysis.FuncName]int) {
+func (m *model) addDecl(i int, decl ast.Decl, byName map[qualName]int) {
 	switch decl := decl.(type) {
 	case *ast.GenDecl:
 		for _, name := range typeNames(decl) {
@@ -285,6 +283,11 @@ func hasInitializer(decl *ast.GenDecl) bool {
 		return ok && len(valueSpec.Values) > 0
 	})
 }
+
+type (
+	declIdx  = int
+	qualName = string
+)
 
 type tarjan struct {
 	fns     []*fn
