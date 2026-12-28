@@ -22,7 +22,7 @@ func Check(fset *token.FileSet, filename string, file *ast.File) []analysis.Diag
 		diags = append(diags, analysis.Diagnostic{
 			File:    filename,
 			Line:    fset.Position(key.Pos()).Line,
-			Message: key.Name + " is not allowed as a map key; use a named type instead",
+			Message: key.Name + " is not allowed as a map key; use a named type",
 		})
 		return true
 	})

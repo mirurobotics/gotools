@@ -36,7 +36,7 @@ func TestCheck_OtherKeys(t *testing.T) {
 		{"pointer", `var m map[*string]string`},
 		{"type shadowing a built-in", `type string struct{}; var m map[string]int`},
 		{"type parameter", `func f[K comparable](m map[K]int) {}`},
-		{"type parameter shadowing a built-in", `type set[int comparable] map[int]bool`},
+		{"type parameter shadowing built-in", `type set[int comparable] map[int]bool`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -101,5 +101,5 @@ func f(
 }
 
 func wantMsg(key string) string {
-	return key + " is not allowed as a map key; use a named type instead"
+	return key + " is not allowed as a map key; use a named type"
 }
