@@ -17,8 +17,8 @@ import (
 )
 
 type (
-	PkgPath    = string
-	ExtraTests = map[PkgPath]string
+	RelPkgPath = string
+	ExtraTests = map[RelPkgPath]string
 )
 
 // RelPkg computes a module-relative package path.

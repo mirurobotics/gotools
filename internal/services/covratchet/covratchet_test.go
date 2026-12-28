@@ -83,7 +83,7 @@ func TestRatchetPackage_MeasureError(t *testing.T) {
 }
 
 func TestRatchetPackage_New(t *testing.T) {
-	for relPkg, coverage := range map[gocover.PkgPath]float64{
+	for relPkg, coverage := range map[gocover.RelPkgPath]float64{
 		"at-min": 80, "above-min": 85,
 	} {
 		path := filepath.Join(testutil.MakePkgDir(t, relPkg), ".covgate")

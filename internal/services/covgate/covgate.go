@@ -164,8 +164,8 @@ func buildWorkItems(pkgs, orphans []string) []workItem {
 
 func claimedTestDirs(
 	pkgs []string, module, testDir, srcPrefix string,
-) map[gocover.PkgPath]struct{} {
-	claimed := make(map[gocover.PkgPath]struct{}, len(pkgs))
+) map[gocover.RelPkgPath]struct{} {
+	claimed := make(map[gocover.RelPkgPath]struct{}, len(pkgs))
 	if srcPrefix == "" {
 		return claimed
 	}
